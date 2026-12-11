@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+web/dist/
+
+# Data and artefacts (DVC-tracked later)
+data/*
+!data/.gitkeep
+artifacts/
+mlruns/
+*.db
+*.sqlite
+
+# Env
+.env

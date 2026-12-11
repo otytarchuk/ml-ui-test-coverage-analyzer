@@ -1,0 +1,79 @@
+ID,Title,Section,Template,Type,Priority,Severity,References,Preconditions,Steps (Step),Steps (Expected Result)
+C101,Successful login with valid credentials,Auth > Login,Test Case (Steps),Functional,Critical,Blocker,REQ-1,User standard_user / demo_pass123 exists.,Open the login page http://localhost:8711,Sign in form is displayed
+,,,,,,,,,Enter 'standard_user' in the Username field,
+,,,,,,,,,Type demo_pass123 into the password input,
+,,,,,,,,,Click the Log in button,Products page is shown
+C102,Login fails with wrong password,Auth > Login,Test Case (Steps),Negative,High,Major,REQ-2,User standard_user / demo_pass123 exists.,Navigate to http://localhost:8711,
+,,,,,,,,,Fill in username with standard_user,
+,,,,,,,,,Fill in password with wrong_pass,
+,,,,,,,,,Press Log in,Error 'Invalid username or password' is displayed
+C103,Login with empty fields,Auth > Login,Test Case (Steps),Negative,Medium,Minor,REQ-2,,Go to http://localhost:8711,
+,,,,,,,,,Click 'Log in' without entering anything,Message 'Username and password are required' appears
+C104,Locked user cannot log in,Auth > Login,Test Case (Steps),Negative,High,Critical,REQ-3,User locked_user exists and is locked.,Open http://localhost:8711,
+,,,,,,,,,Enter locked_user into Username,
+,,,,,,,,,Enter demo_pass123 into Password,
+,,,,,,,,,Submit the login form,An error saying the account has been locked is shown
+C105,Unknown user cannot log in,Auth > Login,Test Case (Steps),Negative,,Major,REQ-2,,Open the application at http://localhost:8711,
+,,,,,,,,,Type 'ghost' in the username box and 'whatever' in the password box,
+,,,,,,,,,Hit the Log in button,Invalid username or password error is visible
+C106,User can log out,Auth > Logout,Test Case (Steps),Functional,Medium,Major,REQ-4,User is logged in as standard_user.,Click 'Log out' in the top bar,Sign in page is displayed
+,,,,,,,,,Open http://localhost:8711/#/products,User is redirected back to the sign in page
+C107,Session persists after page reload,Auth > Session,Test Case (Steps),Functional,Low,Minor,REQ-1,User is logged in as standard_user.,Reload the page,Products page is still displayed and the top bar is visible
+C201,Search product by exact name,Catalog > Search,Test Case (Steps),Functional,High,Major,REQ-5,User is logged in as standard_user.,Type 'Coffee Mug' into the search field,Only Coffee Mug is listed
+C202,Search is case-insensitive,Catalog > Search,Test Case (Steps),Functional,Medium,Minor,REQ-5,User is logged in as standard_user.,Enter mug in Search products,Coffee Mug is displayed in the results
+C203,Search with no matches,Catalog > Search,Test Case (Steps),Negative,Low,Trivial,REQ-5,User is logged in as standard_user.,Search for 'xyz123','No products found' message is displayed
+C204,Filter by Electronics category,Catalog > Filter,Test Case (Steps),Functional,Medium,Minor,REQ-6,User is logged in as standard_user.,Select 'Electronics' from the Category dropdown,Only Wireless Mouse and USB-C Cable are shown
+C205,Sort by price low to high,Catalog > Sort,Test Case (Steps),Functional,Low,Trivial,REQ-7,User is logged in as standard_user.,Choose 'Price (low to high)' in the Sort by list,Notebook A5 is the first product
+C206,Sort by price high to low,Catalog > Sort,Test Case (Steps),Functional,,,REQ-7,User is logged in as standard_user.,Change sorting to Price (high to low),Travel Backpack appears first
+C207,Combined search and category filter,Catalog > Filter,Test Case (Steps),Functional,Low,Minor,"REQ-5, REQ-6",User is logged in as standard_user.,Pick Kitchen in the category filter,
+,,,,,,,,,Type Bottle into the search box,Only Water Bottle is shown
+C301,Add a single product to the cart,Cart > Add,Test Case (Steps),Functional,Critical,Blocker,REQ-8,User is logged in as standard_user.,Click 'Add to cart' for Coffee Mug,Button text changes to 'Added'
+,,,,,,,,,Check the cart badge in the header,Cart counter shows 1
+C302,Add the same product twice,Cart > Add,Test Case (Steps),Functional,High,Major,REQ-8,User is logged in as standard_user.,Add Wireless Mouse to the cart,
+,,,,,,,,,Add Wireless Mouse to the cart again,Cart count is 2
+,,,,,,,,,Open the shopping cart,Wireless Mouse quantity is 2
+C303,Increase item quantity in the cart,Cart > Update,Test Case (Steps),Functional,High,Major,REQ-9,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Click the cart icon,
+,,,,,,,,,Set Quantity for Coffee Mug to 3,Subtotal shows $37.50
+C304,Remove item from the cart,Cart > Update,Test Case (Steps),Functional,High,Major,REQ-9,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Go to the cart page,
+,,,,,,,,,Click the Remove Coffee Mug button,'Your cart is empty' is displayed
+,,,,,,,,,Look at the cart counter,Counter shows 0
+C305,Apply valid coupon SAVE10,Cart > Coupons,Test Case (Steps),Functional,Medium,Major,REQ-10,User is logged in and the cart contains 1 x Travel Backpack ($59.00).,Open cart,
+,,,,,,,,,Enter SAVE10 into the coupon code field,
+,,,,,,,,,Click Apply,'Coupon SAVE10 applied' message is shown
+,,,,,,,,,Verify the total,Total is $53.10
+C306,Invalid coupon is rejected,Cart > Coupons,Test Case (Steps),Negative,Low,Minor,REQ-10,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Navigate to the cart,
+,,,,,,,,,Type BADCODE in Coupon code and press Apply,Error 'Coupon code is not valid' appears
+C307,Empty cart message,Cart > View,Test Case (Steps),Functional,Low,Trivial,,User is logged in as standard_user.,Open the cart with no items in it,Your cart is empty
+,,,,,,,,,Click Continue shopping,Products page opens
+C401,Place order with standard shipping,Checkout > Happy path,Test Case (Steps),Functional,Critical,Blocker,REQ-11,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Open the cart and click Proceed to checkout,Checkout form is displayed
+,,,,,,,,,Fill Full name with 'Alex Doe',
+,,,,,,,,,Enter '1 Main Street' as street address,
+,,,,,,,,,Type Dublin into City,
+,,,,,,,,,Enter 12345 in the ZIP code field,
+,,,,,,,,,Tick the terms and conditions checkbox,
+,,,,,,,,,Click Place order,'Thank you for your order!' is displayed with an order number
+C402,Express shipping changes the order total,Checkout > Shipping,Test Case (Steps),Functional,High,Major,REQ-11,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Proceed to checkout from the cart,
+,,,,,,,,,Select Express in the Shipping method dropdown,Order total shows $27.49
+C403,Pay by invoice,Checkout > Payment,Test Case (Steps),Functional,Medium,Major,REQ-11,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Go to checkout,
+,,,,,,,,,Complete the address fields with valid data,
+,,,,,,,,,Choose the Invoice payment option,
+,,,,,,,,,Accept terms and place the order,Order confirmation page is shown
+C404,Required fields validation,Checkout > Validation,Test Case (Steps),Negative,High,Major,REQ-12,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Open checkout,
+,,,,,,,,,Click Place order with all fields empty,'Please fill in all required fields' error is shown
+C405,ZIP code must be 5 digits,Checkout > Validation,Test Case (Steps),Negative,Medium,Minor,REQ-12,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Open the checkout page,
+,,,,,,,,,"Fill all address fields, using 12AB as ZIP code",
+,,,,,,,,,Check the terms box and click Place order,Error 'ZIP code must be 5 digits' is displayed
+C406,Terms must be accepted,Checkout > Validation,Test Case (Steps),Negative,Medium,Minor,REQ-12,User is logged in as standard_user and the cart contains 1 x Coffee Mug.,Proceed to checkout,
+,,,,,,,,,"Fill in valid name, address, city and ZIP 12345",
+,,,,,,,,,Leave terms unchecked and click Place order,'You must accept the terms and conditions' error appears
+C501,Update display name,Account > Profile,Test Case (Steps),Functional,Medium,Minor,REQ-13,User is logged in as standard_user.,Click My account,
+,,,,,,,,,Clear Display name and type 'Alex D.',
+,,,,,,,,,Press Save changes,'Profile updated' is shown
+C502,Update phone number,Account > Profile,Test Case (Steps),Functional,Medium,Major,REQ-13,User is logged in as standard_user.,Open My account,
+,,,,,,,,,Enter +353 1 234 5678 in Phone number,
+,,,,,,,,,Click Save changes,Profile updated message appears
+,,,,,,,,,Reload the page,Phone number field still contains +353 1 234 5678
+C503,Invalid email is rejected,Account > Profile,Test Case (Steps),Negative,Low,Minor,REQ-13,User is logged in as standard_user.,Go to the account page,
+,,,,,,,,,Replace Email with 'not-an-email',
+,,,,,,,,,Save the profile,Validation error 'Please enter a valid email address' is shown
+C504,Wishlist button visible on product card,Catalog > Wishlist,Test Case (Steps),Functional,Low,Trivial,REQ-99,User is logged in as standard_user.,Look at the Coffee Mug product card,An 'Add to wishlist' button is visible

@@ -1,0 +1,72 @@
+# MLflow is added in M2 when there are models to track.
+x-backend-env: &backend-env
+  TCA_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tca}:${POSTGRES_PASSWORD:-tca}@db:5432/${POSTGRES_DB:-tca}
+  TCA_REDIS_URL: redis://redis:6379
+  TCA_DEMO_DIR: /demo-app
+  # The worker reaches the demo app by its service name.
+  TCA_DEMO_BASE_URL: http://demo-app
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tca}
+      POSTGRES_DB: ${POSTGRES_DB:-tca}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tca}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build:
+      context: ./backend
+      target: api
+    environment: *backend-env
+    volumes:
+      - ./demo-app:/demo-app:ro
+      - artifacts:/artifacts
+    # Migrations + idempotent demo seed on every start.
+    command: sh -c "tca seed-demo && uvicorn tca.api.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "${TCA_API_PORT:-8710}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker:
+    build:
+      context: ./backend
+      target: worker
+    environment: *backend-env
+    volumes:
+      - artifacts:/artifacts
+      - models:/models
+    depends_on:
+      - api
+      - redis
+      - demo-app
+
+  web:
+    build: ./web
+    ports:
+      - "${TCA_WEB_PORT:-8700}:80"
+    depends_on:
+      - api
+
+  demo-app:
+    build: ./demo-app
+    ports:
+      - "${TCA_DEMO_PORT:-8711}:80"
+
+volumes:
+  pgdata:
+  artifacts:
+  models:

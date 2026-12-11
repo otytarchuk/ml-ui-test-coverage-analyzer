@@ -1,0 +1,151 @@
+"""`tca` command line: database setup, imports, runs and evaluation."""
+
+import argparse
+from pathlib import Path
+
+from tca.connectors import parse_requirements_csv, parse_testrail_csv
+from tca.core import compute_coverage
+from tca.core.run_metrics import CaseOutcome, summarize
+from tca.db import Repository, init_db, session_scope
+from tca.executor.config import ProjectConfig
+from tca.settings import settings
+
+DEMO_PROJECT = "demo-shop"
+
+
+def _import(
+    project: str,
+    testcases: Path | None,
+    requirements: Path | None,
+    config: ProjectConfig | None = None,
+) -> None:
+    init_db()
+    with session_scope() as session:
+        repo = Repository(session)
+        proj = repo.get_or_create_project(project)
+        if config is not None:
+            repo.set_project_config(proj, config.model_dump())
+            print(f"config:       base_url={config.base_url} run_base_url={config.run_base_url}")
+        if requirements:
+            n = repo.upsert_requirements(proj, parse_requirements_csv(requirements))
+            print(f"requirements: {n} imported")
+        if testcases:
+            result = parse_testrail_csv(testcases)
+            n = repo.upsert_test_cases(proj, result.test_cases)
+            print(f"test cases:   {n} imported")
+            for w in result.warnings:
+                print(f"  warning: {w}")
+        summary = compute_coverage(repo.requirements(proj), repo.test_cases(proj))
+        print(
+            f"coverage:     {summary.covered_requirements}/{summary.total_requirements} "
+            f"requirements ({summary.requirement_coverage:.0%}), "
+            f"weighted {summary.weighted_requirement_coverage:.0%}"
+        )
+
+
+def _run(project: str, base_url: str | None, cases: list[str] | None, headed: bool) -> int:
+    from tca.execution import execute_run
+
+    init_db()
+    with session_scope() as session:
+        repo = Repository(session)
+        proj = repo.get_project(project)
+        if proj is None:
+            raise SystemExit(f"project {project!r} not found")
+        config = ProjectConfig.model_validate(proj.config or {})
+        url = base_url or config.run_base_url or config.base_url
+        run_id = repo.create_run(proj, url, cases).id
+    print(f"run {run_id}: executing against {url} ...")
+    status = execute_run(run_id, headless=not headed)
+
+    with session_scope() as session:
+        repo = Repository(session)
+        run = repo.get_run(run_id)
+        assert run is not None
+        for c in run.cases:
+            print(f"  {c.external_id:<8} {c.status}")
+        total = len(repo.test_cases(repo.get_project(project)))  # type: ignore[arg-type]
+        s = summarize(
+            [
+                CaseOutcome(external_id=c.external_id, status=c.status, steps=c.steps)
+                for c in run.cases
+            ],
+            total,
+        )
+    print(f"run {run_id} {status}: {s.cases_by_status}")
+    print(
+        f"pass rate {s.pass_rate}, decided {s.decided_rate:.0%}, "
+        f"automatability {s.automatability:.0%} of {s.steps_total} steps"
+    )
+    return run_id
+
+
+def _eval(run_id: int, expected_path: Path) -> None:
+    from tca.evaluation import evaluate, load_expected
+
+    with session_scope() as session:
+        run = Repository(session).get_run(run_id)
+        if run is None:
+            raise SystemExit(f"run {run_id} not found")
+        statuses = {c.external_id: c.status for c in run.cases}
+        parser, grounder = run.parser, run.grounder
+    report = evaluate(statuses, load_expected(expected_path))
+    print(f"run {run_id}  parser={parser}  grounder={grounder}")
+    for key, value in report.model_dump(exclude={"details"}).items():
+        print(f"  {key:<22} {value}")
+    for case, want, got in report.details:
+        print(f"  {case:<8} expected {want:<5} got {got}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="tca")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("init-db", help="create / migrate database tables")
+
+    imp = sub.add_parser("import", help="import TestRail CSV, requirements CSV, project config")
+    imp.add_argument("--project", required=True)
+    imp.add_argument("--testcases", type=Path)
+    imp.add_argument("--requirements", type=Path)
+    imp.add_argument("--config", type=Path, help="project.yaml with base_url, pages, fixtures")
+
+    sub.add_parser("seed-demo", help=f"import the bundled demo-app data as {DEMO_PROJECT!r}")
+
+    run = sub.add_parser("run", help="execute test cases with Playwright (in this process)")
+    run.add_argument("--project", default=DEMO_PROJECT)
+    run.add_argument("--base-url")
+    run.add_argument("--cases", nargs="*", help="case IDs to run (default: all)")
+    run.add_argument("--headed", action="store_true", help="show the browser")
+    run.add_argument("--eval", type=Path, help="expected outcomes CSV to score the run against")
+
+    ev = sub.add_parser("eval-run", help="score a run against expected outcomes")
+    ev.add_argument("run_id", type=int)
+    ev.add_argument(
+        "--expected", type=Path, default=settings.demo_dir / "testcases" / "expected_outcomes.csv"
+    )
+
+    args = parser.parse_args(argv)
+    if args.cmd == "init-db":
+        init_db()
+        print("database ready")
+    elif args.cmd == "import":
+        if not (args.testcases or args.requirements or args.config):
+            parser.error("pass --testcases, --requirements and/or --config")
+        cfg = ProjectConfig.load(args.config) if args.config else None
+        _import(args.project, args.testcases, args.requirements, cfg)
+    elif args.cmd == "seed-demo":
+        base = settings.demo_dir / "testcases"
+        cfg = ProjectConfig.load(base / "project.yaml")
+        if settings.demo_base_url:
+            cfg.run_base_url = settings.demo_base_url
+        _import(DEMO_PROJECT, base / "testrail_export.csv", base / "requirements.csv", cfg)
+    elif args.cmd == "run":
+        run_id = _run(args.project, args.base_url, args.cases, args.headed)
+        if args.eval:
+            _eval(run_id, args.eval)
+    elif args.cmd == "eval-run":
+        _eval(args.run_id, args.expected)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,118 @@
+from datetime import datetime
+
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    config: Mapped[dict | None] = mapped_column(JSON)
+
+
+class RequirementRow(Base):
+    __tablename__ = "requirements"
+    __table_args__ = (UniqueConstraint("project_id", "key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str] = mapped_column(Text, default="")
+    priority: Mapped[str | None] = mapped_column(String(20))
+    component: Mapped[str] = mapped_column(String(200), default="")
+
+
+class TestCaseRow(Base):
+    __tablename__ = "test_cases"
+    __table_args__ = (UniqueConstraint("project_id", "external_id"),)
+    __test__ = False
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    external_id: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(500))
+    section: Mapped[str] = mapped_column(String(500), default="")
+    test_type: Mapped[str] = mapped_column(String(100), default="")
+    priority: Mapped[str | None] = mapped_column(String(20))
+    severity: Mapped[str | None] = mapped_column(String(20))
+    preconditions: Mapped[str] = mapped_column(Text, default="")
+    refs: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+    steps: Mapped[list["StepRow"]] = relationship(
+        back_populates="test_case",
+        cascade="all, delete-orphan",
+        order_by="StepRow.idx",
+    )
+
+
+class StepRow(Base):
+    __tablename__ = "steps"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    test_case_id: Mapped[int] = mapped_column(ForeignKey("test_cases.id", ondelete="CASCADE"))
+    idx: Mapped[int]
+    action: Mapped[str] = mapped_column(Text)
+    expected: Mapped[str] = mapped_column(Text, default="")
+
+    test_case: Mapped[TestCaseRow] = relationship(back_populates="steps")
+
+
+class RunRow(Base):
+    __tablename__ = "runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    base_url: Mapped[str] = mapped_column(String(500))
+    parser: Mapped[str] = mapped_column(String(100), default="")
+    grounder: Mapped[str] = mapped_column(String(200), default="")
+    threshold: Mapped[float | None] = mapped_column(Float)
+    margin: Mapped[float | None] = mapped_column(Float)
+    total_cases: Mapped[int] = mapped_column(Integer, default=0)
+    case_filter: Mapped[list[str] | None] = mapped_column(JSON)
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    cases: Mapped[list["CaseRunRow"]] = relationship(
+        back_populates="run", cascade="all, delete-orphan", order_by="CaseRunRow.id"
+    )
+
+
+class CaseRunRow(Base):
+    """One executed test case. Steps are stored as a JSON document (StepRun list):
+    they are read as a whole and become per-step rows only when the review queue needs them."""
+
+    __tablename__ = "case_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"))
+    external_id: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(500))
+    priority: Mapped[str | None] = mapped_column(String(20))
+    severity: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    trace: Mapped[str] = mapped_column(String(500), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+
+    run: Mapped[RunRow] = relationship(back_populates="cases")

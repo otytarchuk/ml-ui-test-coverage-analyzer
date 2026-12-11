@@ -1,0 +1,85 @@
+"""Run orchestration: load a queued run, execute it, persist each case as it finishes."""
+
+from functools import cache
+
+from tca.db import Repository, session_scope
+from tca.db.models import CaseRunRow, Project
+from tca.executor.config import ProjectConfig
+from tca.executor.grounding import EmbeddingGrounder, FastEmbedEmbedder
+from tca.executor.parsing import RuleStepParser
+from tca.executor.runner import CaseRun, Runner
+from tca.settings import settings
+
+
+@cache
+def _grounder() -> EmbeddingGrounder:
+    # One embedding model per process; loading it takes a couple of seconds.
+    return EmbeddingGrounder(FastEmbedEmbedder(settings.embedding_model))
+
+
+def execute_run(run_id: int, headless: bool = True) -> str:
+    """Execute run `run_id` synchronously. Returns the final run status."""
+    with session_scope() as s:
+        repo = Repository(s)
+        run = repo.get_run(run_id)
+        if run is None:
+            raise ValueError(f"run {run_id} not found")
+        project = s.get(Project, run.project_id)
+        assert project is not None
+        config = ProjectConfig.model_validate(project.config or {})
+        cases = repo.test_cases(project)
+        if run.case_filter:
+            wanted = set(run.case_filter)
+            cases = [c for c in cases if c.external_id in wanted]
+        parser = RuleStepParser(config.pages)
+        grounder = _grounder()
+        runner = Runner(
+            parser,
+            grounder,
+            config,
+            settings.artifacts_dir,
+            base_url=run.base_url or None,
+        )
+        run.status = "running"
+        run.started_at = repo.now()
+        run.parser = parser.name
+        run.grounder = grounder.name
+        run.threshold = runner.threshold
+        run.margin = runner.margin
+        run.total_cases = len(cases)
+        by_id = {c.external_id: c for c in cases}
+
+    def on_case(result: CaseRun) -> None:
+        case = by_id[result.external_id]
+        with session_scope() as s:
+            repo = Repository(s)
+            run = repo.get_run(run_id)
+            assert run is not None
+            repo.add_case_run(
+                run,
+                CaseRunRow(
+                    external_id=result.external_id,
+                    title=result.title,
+                    priority=case.priority.value if case.priority else None,
+                    severity=case.severity.value if case.severity else None,
+                    status=result.status.value,
+                    duration_ms=result.duration_ms,
+                    trace=result.trace,
+                    error=result.error,
+                    steps=[st.model_dump(mode="json") for st in result.steps],
+                ),
+            )
+
+    status, error = "done", ""
+    try:
+        runner.run(cases, settings.artifacts_dir / f"run-{run_id}", on_case, headless=headless)
+    except Exception as exc:  # noqa: BLE001 - record any failure on the run itself
+        status, error = "error", f"{type(exc).__name__}: {exc}"
+    with session_scope() as s:
+        repo = Repository(s)
+        run = repo.get_run(run_id)
+        assert run is not None
+        run.status = status
+        run.error = error
+        run.finished_at = repo.now()
+    return status

@@ -1,0 +1,32 @@
+case_id,expected,reason
+C101,pass,
+C102,pass,
+C103,pass,
+C104,pass,
+C105,pass,
+C106,pass,
+C107,pass,
+C201,pass,
+C202,fail,BUG-1 case-sensitive search
+C203,pass,
+C204,pass,
+C205,pass,
+C206,pass,
+C207,pass,
+C301,pass,
+C302,pass,
+C303,pass,
+C304,fail,BUG-4 cart badge not reset
+C305,fail,BUG-2 coupon gives 1%
+C306,pass,
+C307,pass,
+C401,pass,
+C402,pass,
+C403,pass,
+C404,pass,
+C405,pass,
+C406,pass,
+C501,pass,
+C502,fail,BUG-3 phone not persisted
+C503,pass,
+C504,fail,wishlist not implemented

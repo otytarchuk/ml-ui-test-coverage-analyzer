@@ -1,0 +1,162 @@
+export type Priority = "Critical" | "High" | "Medium" | "Low";
+
+export interface CoverageSummary {
+  total_requirements: number;
+  covered_requirements: number;
+  requirement_coverage: number;
+  weighted_requirement_coverage: number;
+  total_test_cases: number;
+  total_steps: number;
+  test_cases_by_priority: Record<string, number>;
+  test_cases_by_severity: Record<string, number>;
+  severity_priority_matrix: Record<string, Record<string, number>>;
+  coverage_by_component: Record<string, { covered: number; total: number }>;
+  uncovered_requirements: string[];
+  orphan_refs: string[];
+  unlinked_test_cases: string[];
+}
+
+export interface RequirementCoverage {
+  key: string;
+  title: string;
+  priority: Priority | null;
+  component: string;
+  test_ids: string[];
+  last_status: string | null;
+}
+
+export interface ImportResponse {
+  imported: number;
+  warnings: string[];
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json() as Promise<T>;
+}
+
+const enc = encodeURIComponent;
+
+export const api = {
+  projects: () => getJson<string[]>("/api/projects"),
+  coverage: (p: string) => getJson<CoverageSummary>(`/api/projects/${enc(p)}/coverage`),
+  requirements: (p: string) =>
+    getJson<RequirementCoverage[]>(`/api/projects/${enc(p)}/requirements`),
+  async upload(p: string, kind: "testcases" | "requirements", file: File) {
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch(`/api/projects/${enc(p)}/import/${kind}`, { method: "POST", body });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return (await res.json()) as ImportResponse;
+  },
+};
+
+export type RunStatus = "queued" | "running" | "done" | "error";
+export type CaseStatus =
+  | "passed"
+  | "failed"
+  | "needs_review"
+  | "manual_check"
+  | "error"
+  | "skipped";
+
+export interface RunSummary {
+  cases_total: number;
+  cases_by_status: Record<CaseStatus, number>;
+  pass_rate: number | null;
+  decided_rate: number;
+  automatability: number;
+  steps_total: number;
+  steps_by_status: Record<CaseStatus, number>;
+  by_priority: Record<string, Record<CaseStatus, number>>;
+  execution_coverage: number;
+}
+
+export interface Run {
+  id: number;
+  status: RunStatus;
+  base_url: string;
+  parser: string;
+  grounder: string;
+  threshold: number | null;
+  margin: number | null;
+  total_cases: number;
+  finished_cases: number;
+  error: string;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  summary: RunSummary;
+}
+
+export interface Scored {
+  tca_id: string;
+  description: string;
+  score: number;
+}
+
+export interface ActionResult {
+  action: { type: string; target: string; value: string; context: string; url: string; raw: string };
+  status: CaseStatus;
+  confidence: number | null;
+  margin: number | null;
+  selector: string;
+  element: string;
+  ranked: Scored[];
+  error: string;
+}
+
+export interface AssertionResult {
+  assertion: { type: string; text: string; target: string; value: string; raw: string };
+  status: CaseStatus;
+  actual: string;
+  confidence: number | null;
+  error: string;
+}
+
+export interface StepRun {
+  phase: "precondition" | "step";
+  idx: number;
+  action_text: string;
+  expected_text: string;
+  status: CaseStatus;
+  actions: ActionResult[];
+  assertions: AssertionResult[];
+  screenshot: string;
+  duration_ms: number;
+}
+
+export interface CaseRun {
+  external_id: string;
+  title: string;
+  priority: string | null;
+  severity: string | null;
+  status: CaseStatus;
+  duration_ms: number;
+  error: string;
+  trace: string;
+  steps: StepRun[] | null;
+}
+
+export interface RunDetail extends Run {
+  cases: CaseRun[];
+}
+
+export const runsApi = {
+  list: (p: string) => getJson<Run[]>(`/api/projects/${enc(p)}/runs`),
+  get: (id: number) => getJson<RunDetail>(`/api/runs/${id}`),
+  caseRun: (id: number, caseId: string) =>
+    getJson<CaseRun>(`/api/runs/${id}/cases/${enc(caseId)}`),
+  async start(p: string, cases?: string[]) {
+    const res = await fetch(`/api/projects/${enc(p)}/runs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(cases?.length ? { cases } : {}),
+    });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return (await res.json()) as Run;
+  },
+};
+
+export const artifactUrl = (path: string) => `/api/artifacts/${path}`;

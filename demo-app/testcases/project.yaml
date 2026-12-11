@@ -1,0 +1,35 @@
+# Execution config for the demo-shop project (see backend/src/tca/executor/config.py).
+# base_url is the origin the test cases were written against; a run can override it
+# (e.g. http://demo-app inside Docker) and URLs in steps are rewritten accordingly.
+base_url: http://localhost:8711
+
+# Known pages, so "Go to the cart page" can navigate directly.
+pages:
+  products: "#/products"
+  cart: "#/cart"
+  shopping cart: "#/cart"
+  checkout: "#/checkout"
+  account: "#/account"
+  my account: "#/account"
+
+defaults:
+  user: standard_user
+  password: demo_pass123
+
+# Preconditions -> reusable setup steps, written like manual steps.
+preconditions:
+  - match: "logged in(?: as (?P<user>\\w+))?"
+    steps:
+      - "Open {base_url}"
+      - "Enter {user} in the Username field"
+      - "Enter {password} in the Password field"
+      - "Click the Log in button"
+  - match: "cart contains 1 x (?P<product>[A-Za-z0-9\\- ]+?)\\s*(?:\\(|\\.|$)"
+    steps:
+      - "Add {product} to the cart"
+
+# Cosine similarity below this -> the step goes to review instead of being executed.
+grounding_threshold: 0.6
+
+# Top-1 minus top-2 similarity below this -> ambiguous -> review.
+grounding_margin: 0.02
