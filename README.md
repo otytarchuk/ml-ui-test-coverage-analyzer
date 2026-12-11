@@ -10,6 +10,21 @@ running locally on CPU.
 
 Design and roadmap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img alt="Architecture: inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The element grounder is the only ML today; trace linker, risk model and failure clusters are planned own models." src="docs/architecture-light.svg" width="720">
+</picture>
+
+Gray boxes are rules and plain code, teal is ML in use now, and dashed purple boxes are
+our own trained models planned for M2–M5.
+
+Today the only ML is the element grounder: pre-trained `BAAI/bge-small-en-v1.5`
+embeddings (ONNX, CPU) match a step's target text to page elements, with confidence and
+ambiguity checks so it never guesses. Every grounding decision is stored with its top
+candidates, which is the training data for the M3 ranker.
+
 ## Status
 
 - **M0 (scaffold): done.** TestRail CSV and requirements CSV import, coverage metrics, a
