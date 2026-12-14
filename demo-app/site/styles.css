@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7f9; color: #1d2330; }
+.topbar { display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 24px; background: #1d2330; color: #fff; }
+.topbar a, .link-btn { color: #fff; margin-left: 16px; text-decoration: none;
+  background: none; border: 0; font: inherit; cursor: pointer; }
+.brand { font-weight: 700; margin-left: 0 !important; }
+.badge { background: #e4572e; border-radius: 10px; padding: 0 7px; font-size: 12px; }
+main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+.card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px #0002; }
+.narrow { max-width: 380px; margin: 60px auto; }
+label { display: block; margin: 12px 0 4px; font-size: 14px; }
+input, select { width: 100%; padding: 8px; border: 1px solid #c8ccd4; border-radius: 6px; font: inherit; }
+button.primary { margin-top: 16px; padding: 9px 16px; border: 0; border-radius: 6px;
+  background: #2f6fed; color: #fff; font: inherit; cursor: pointer; }
+button.secondary { padding: 6px 12px; border: 1px solid #c8ccd4; border-radius: 6px;
+  background: #fff; cursor: pointer; }
+.error { color: #b42318; margin-top: 12px; }
+.success { color: #067647; margin-top: 12px; }
+.toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+.toolbar > * { width: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.product h3 { margin: 0 0 8px; font-size: 16px; }
+.price { font-weight: 700; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 8px; border-bottom: 1px solid #e6e8ec; text-align: left; }
+.qty { width: 64px; }
+.totals { margin-top: 16px; text-align: right; }
+.empty { color: #667085; }

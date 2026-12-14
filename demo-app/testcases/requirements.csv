@@ -1,0 +1,16 @@
+Key,Title,Description,Priority,Component
+REQ-1,User can sign in with valid credentials,Registered users sign in with username and password and land on the product list.,Critical,Auth
+REQ-2,Invalid sign-in attempts are rejected with a clear message,Wrong credentials or empty fields show an error and keep the user on the sign-in page.,High,Auth
+REQ-3,Locked accounts cannot sign in,Locked users see a 'locked' message.,High,Auth
+REQ-4,User can sign out,Sign out ends the session and returns to the sign-in page.,Medium,Auth
+REQ-5,Product search by name,"Search filters the product list by name, case-insensitive.",High,Catalog
+REQ-6,Filter products by category,Category dropdown restricts the list to that category.,Medium,Catalog
+REQ-7,Sort products by name and price,Products can be sorted A-Z and by price ascending/descending.,Low,Catalog
+REQ-8,Add products to the cart,Adding a product increases the cart counter.,Critical,Cart
+REQ-9,Change quantity and remove items in the cart,Cart totals update on quantity change; items can be removed.,High,Cart
+REQ-10,Apply discount coupons,Valid coupons reduce the total; invalid ones show an error.,Medium,Cart
+REQ-11,Checkout with shipping and payment,"User enters address, chooses shipping and payment, places order and gets an order number.",Critical,Checkout
+REQ-12,Checkout form validation,"Missing fields, bad ZIP and unaccepted terms block the order.",High,Checkout
+REQ-13,Edit profile details,"User can change display name, email and phone number.",Medium,Account
+REQ-14,Change password,User can change their password from the account page.,Medium,Account
+REQ-15,Order history,User can see a list of previous orders.,Low,Account

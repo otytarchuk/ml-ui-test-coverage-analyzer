@@ -1,0 +1,169 @@
+import re
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from tca.db.models import CaseRunRow, Project, RequirementRow, RunRow, StepRow, TestCaseRow
+from tca.domain import Priority, Requirement, Severity, Step, TestCase
+
+
+def natural_key(value: str) -> list[int | str]:
+    """'REQ-2' sorts before 'REQ-10'."""
+    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", value)]
+
+
+class Repository:
+    def __init__(self, session: Session) -> None:
+        self.s = session
+
+    # projects -----------------------------------------------------------------------------
+    def get_or_create_project(self, name: str) -> Project:
+        project = self.s.scalar(select(Project).where(Project.name == name))
+        if project is None:
+            project = Project(name=name)
+            self.s.add(project)
+            self.s.flush()
+        return project
+
+    def get_project(self, name: str) -> Project | None:
+        return self.s.scalar(select(Project).where(Project.name == name))
+
+    def list_projects(self) -> list[str]:
+        return list(self.s.scalars(select(Project.name).order_by(Project.name)))
+
+    # upserts ------------------------------------------------------------------------------
+    def upsert_requirements(self, project: Project, items: list[Requirement]) -> int:
+        existing = {
+            r.key: r
+            for r in self.s.scalars(
+                select(RequirementRow).where(RequirementRow.project_id == project.id)
+            )
+        }
+        for item in items:
+            row = existing.get(item.key) or RequirementRow(project_id=project.id, key=item.key)
+            row.title = item.title
+            row.description = item.description
+            row.priority = item.priority.value if item.priority else None
+            row.component = item.component
+            self.s.add(row)
+        return len(items)
+
+    def upsert_test_cases(self, project: Project, items: list[TestCase]) -> int:
+        existing = {
+            c.external_id: c
+            for c in self.s.scalars(
+                select(TestCaseRow)
+                .where(TestCaseRow.project_id == project.id)
+                .options(selectinload(TestCaseRow.steps))
+            )
+        }
+        for item in items:
+            row = existing.get(item.external_id) or TestCaseRow(
+                project_id=project.id, external_id=item.external_id
+            )
+            row.title = item.title
+            row.section = item.section
+            row.test_type = item.test_type
+            row.priority = item.priority.value if item.priority else None
+            row.severity = item.severity.value if item.severity else None
+            row.preconditions = item.preconditions
+            row.refs = list(item.refs)
+            row.steps = [
+                StepRow(idx=s.idx, action=s.action, expected=s.expected) for s in item.steps
+            ]
+            self.s.add(row)
+        return len(items)
+
+    # reads --------------------------------------------------------------------------------
+    def requirements(self, project: Project) -> list[Requirement]:
+        rows = sorted(
+            self.s.scalars(select(RequirementRow).where(RequirementRow.project_id == project.id)),
+            key=lambda r: natural_key(r.key),
+        )
+        return [
+            Requirement(
+                key=r.key,
+                title=r.title,
+                description=r.description,
+                priority=Priority(r.priority) if r.priority else None,
+                component=r.component,
+            )
+            for r in rows
+        ]
+
+    def test_cases(self, project: Project) -> list[TestCase]:
+        rows = self.s.scalars(
+            select(TestCaseRow)
+            .where(TestCaseRow.project_id == project.id)
+            .options(selectinload(TestCaseRow.steps))
+            .order_by(TestCaseRow.id)
+        )
+        return [
+            TestCase(
+                external_id=c.external_id,
+                title=c.title,
+                section=c.section,
+                test_type=c.test_type,
+                priority=Priority(c.priority) if c.priority else None,
+                severity=Severity(c.severity) if c.severity else None,
+                preconditions=c.preconditions,
+                refs=list(c.refs or []),
+                steps=[Step(idx=s.idx, action=s.action, expected=s.expected) for s in c.steps],
+            )
+            for c in rows
+        ]
+
+    # config -------------------------------------------------------------------------------
+    def set_project_config(self, project: Project, config: dict) -> None:
+        project.config = config
+        self.s.add(project)
+
+    # runs ---------------------------------------------------------------------------------
+    def create_run(
+        self, project: Project, base_url: str, case_filter: list[str] | None = None
+    ) -> RunRow:
+        run = RunRow(
+            project_id=project.id,
+            status="queued",
+            base_url=base_url,
+            case_filter=case_filter or None,
+            parser="",
+            grounder="",
+            total_cases=0,
+            error="",
+        )
+        self.s.add(run)
+        self.s.flush()
+        return run
+
+    def get_run(self, run_id: int) -> RunRow | None:
+        return self.s.get(RunRow, run_id, options=[selectinload(RunRow.cases)])
+
+    def list_runs(self, project: Project, limit: int = 50) -> list[RunRow]:
+        return list(
+            self.s.scalars(
+                select(RunRow)
+                .where(RunRow.project_id == project.id)
+                .options(selectinload(RunRow.cases))
+                .order_by(RunRow.id.desc())
+                .limit(limit)
+            )
+        )
+
+    def latest_finished_run(self, project: Project) -> RunRow | None:
+        return self.s.scalar(
+            select(RunRow)
+            .where(RunRow.project_id == project.id, RunRow.status == "done")
+            .options(selectinload(RunRow.cases))
+            .order_by(RunRow.id.desc())
+            .limit(1)
+        )
+
+    def add_case_run(self, run: RunRow, row: CaseRunRow) -> None:
+        row.run_id = run.id
+        self.s.add(row)
+
+    @staticmethod
+    def now() -> datetime:
+        return datetime.now(UTC)

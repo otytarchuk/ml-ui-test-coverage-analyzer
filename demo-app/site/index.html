@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Shop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar" hidden>
+    <a href="#/products" class="brand">Demo Shop</a>
+    <nav>
+      <a href="#/products">Products</a>
+      <a href="#/account">My account</a>
+      <a href="#/cart" class="cart-link" aria-label="Shopping cart">
+        🛒 <span class="badge" data-testid="cart-count">0</span>
+      </a>
+      <button type="button" id="logout" class="link-btn">Log out</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <script src="app.js"></script>
+</body>
+</html>
