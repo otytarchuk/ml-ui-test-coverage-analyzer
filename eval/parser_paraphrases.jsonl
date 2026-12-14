@@ -1,0 +1,75 @@
+{"id": "P1", "kind": "action", "text": "Navigate the browser to http://localhost:8711/#/products", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711/#/products"}]}
+{"id": "P2", "kind": "action", "text": "Launch the app at https://staging.shop.test", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "https://staging.shop.test"}]}
+{"id": "P3", "kind": "action", "text": "Visit https://example.org/login", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "https://example.org/login"}]}
+{"id": "P4", "kind": "action", "text": "Key in qa_user into the Username textbox", "actions": [{"type": "fill", "target": "Username", "value": "qa_user", "context": "", "url": ""}]}
+{"id": "P5", "kind": "action", "text": "Populate the Email field with 'jane@mail.com'", "actions": [{"type": "fill", "target": "Email", "value": "jane@mail.com", "context": "", "url": ""}]}
+{"id": "P6", "kind": "action", "text": "In the Password box, type secret123", "actions": [{"type": "fill", "target": "Password", "value": "secret123", "context": "", "url": ""}]}
+{"id": "P7", "kind": "action", "text": "Write 'Great service' in the Comment box", "actions": [{"type": "fill", "target": "Comment", "value": "Great service", "context": "", "url": ""}]}
+{"id": "P8", "kind": "action", "text": "Provide +44 20 7946 0958 for Phone number", "actions": [{"type": "fill", "target": "Phone number", "value": "+44 20 7946 0958", "context": "", "url": ""}]}
+{"id": "P9", "kind": "action", "text": "Type Bananas into the search bar", "actions": [{"type": "fill", "target": "search bar", "value": "Bananas", "context": "", "url": ""}]}
+{"id": "P10", "kind": "action", "text": "Set Display name to 'Sam'", "actions": [{"type": "fill", "target": "Display name", "value": "Sam", "context": "", "url": ""}]}
+{"id": "P11", "kind": "action", "text": "Change the quantity to 2", "actions": [{"type": "fill", "target": "quantity", "value": "2", "context": "", "url": ""}]}
+{"id": "P12", "kind": "action", "text": "Enter 3 as the quantity for Silk Scarf", "actions": [{"type": "fill", "target": "quantity for Silk Scarf", "value": "3", "context": "", "url": ""}]}
+{"id": "P13", "kind": "action", "text": "Clear the Search field", "actions": [{"type": "fill", "target": "Search", "value": "", "context": "", "url": ""}]}
+{"id": "P14", "kind": "action", "text": "Clear the City box and enter Cork", "actions": [{"type": "fill", "target": "City", "value": "", "context": "", "url": ""}, {"type": "fill", "target": "City", "value": "Cork", "context": "", "url": ""}]}
+{"id": "P15", "kind": "action", "text": "Enter 'ann' in username and 'pw1' in password", "actions": [{"type": "fill", "target": "username", "value": "ann", "context": "", "url": ""}, {"type": "fill", "target": "password", "value": "pw1", "context": "", "url": ""}]}
+{"id": "P16", "kind": "action", "text": "Type 'BLACKFRIDAY' in the promo code box and press Apply", "actions": [{"type": "fill", "target": "promo code", "value": "BLACKFRIDAY", "context": "", "url": ""}, {"type": "click", "target": "Apply", "value": "", "context": "", "url": ""}]}
+{"id": "P17", "kind": "action", "text": "Fill in first name, last name and email with valid data", "actions": [{"type": "fill", "target": "first name", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "last name", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "email", "value": "<valid>", "context": "", "url": ""}]}
+{"id": "P18", "kind": "action", "text": "Complete the shipping form with valid details", "actions": [{"type": "fill", "target": "shipping form", "value": "<valid>", "context": "", "url": ""}]}
+{"id": "P19", "kind": "action", "text": "Fill every billing field, using 99999 as the postal code", "actions": [{"type": "fill", "target": "billing field", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "postal code", "value": "99999", "context": "", "url": ""}]}
+{"id": "P20", "kind": "action", "text": "Hit Sign in", "actions": [{"type": "click", "target": "Sign in", "value": "", "context": "", "url": ""}]}
+{"id": "P21", "kind": "action", "text": "The user clicks on the 'Forgot password' link", "actions": [{"type": "click", "target": "Forgot password", "value": "", "context": "", "url": ""}]}
+{"id": "P22", "kind": "action", "text": "Tap the shopping bag icon", "actions": [{"type": "click", "target": "shopping bag icon", "value": "", "context": "", "url": ""}]}
+{"id": "P23", "kind": "action", "text": "Click Continue, then click Finish", "actions": [{"type": "click", "target": "Continue", "value": "", "context": "", "url": ""}, {"type": "click", "target": "Finish", "value": "", "context": "", "url": ""}]}
+{"id": "P24", "kind": "action", "text": "Press Delete next to Garden Hose", "actions": [{"type": "click", "target": "Delete", "value": "", "context": "Garden Hose", "url": ""}]}
+{"id": "P25", "kind": "action", "text": "Hit the Remove button on the Silk Scarf row", "actions": [{"type": "click", "target": "Remove", "value": "", "context": "Silk Scarf", "url": ""}]}
+{"id": "P26", "kind": "action", "text": "Put Silk Scarf in the cart", "actions": [{"type": "click", "target": "Add to cart", "value": "", "context": "Silk Scarf", "url": ""}]}
+{"id": "P27", "kind": "action", "text": "Add the Garden Hose to the basket", "actions": [{"type": "click", "target": "Add to basket", "value": "", "context": "Garden Hose", "url": ""}]}
+{"id": "P28", "kind": "action", "text": "Submit the registration form", "actions": [{"type": "click", "target": "Submit registration form", "value": "", "context": "", "url": ""}]}
+{"id": "P29", "kind": "action", "text": "Confirm the payment", "actions": [{"type": "click", "target": "Confirm payment", "value": "", "context": "", "url": ""}]}
+{"id": "P30", "kind": "action", "text": "Open the Settings tab", "actions": [{"type": "click", "target": "Settings", "value": "", "context": "", "url": ""}]}
+{"id": "P31", "kind": "action", "text": "Select Germany from the Country drop-down", "actions": [{"type": "select", "target": "Country", "value": "Germany", "context": "", "url": ""}]}
+{"id": "P32", "kind": "action", "text": "Pick 'Express' as the shipping method", "actions": [{"type": "select", "target": "shipping method", "value": "Express", "context": "", "url": ""}]}
+{"id": "P33", "kind": "action", "text": "Choose Invoice as the payment method", "actions": [{"type": "select", "target": "payment method", "value": "Invoice", "context": "", "url": ""}]}
+{"id": "P34", "kind": "action", "text": "Switch the language to French", "actions": [{"type": "fill", "target": "language", "value": "French", "context": "", "url": ""}]}
+{"id": "P35", "kind": "action", "text": "Tick Remember me", "actions": [{"type": "check", "target": "Remember me", "value": "", "context": "", "url": ""}]}
+{"id": "P36", "kind": "action", "text": "Agree to the privacy policy", "actions": [{"type": "check", "target": "privacy policy", "value": "", "context": "", "url": ""}]}
+{"id": "P37", "kind": "action", "text": "Mark the gift wrap option", "actions": [{"type": "check", "target": "gift wrap", "value": "", "context": "", "url": ""}]}
+{"id": "P38", "kind": "action", "text": "Uncheck Keep me signed in", "actions": [{"type": "uncheck", "target": "Keep me signed in", "value": "", "context": "", "url": ""}]}
+{"id": "P39", "kind": "action", "text": "Make sure the newsletter checkbox is unticked", "actions": [{"type": "uncheck", "target": "newsletter", "value": "", "context": "", "url": ""}]}
+{"id": "P40", "kind": "action", "text": "Refresh the browser", "actions": [{"type": "reload", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P41", "kind": "action", "text": "Go back to the cart page", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "P42", "kind": "action", "text": "Proceed to checkout", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "P43", "kind": "action", "text": "Open My account from the top menu", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "#/account"}]}
+{"id": "P44", "kind": "action", "text": "Verify the order summary", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P45", "kind": "action", "text": "Wait until the spinner disappears", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P46", "kind": "action", "text": "Scroll down and click Load more", "actions": [{"type": "unsupported", "target": "", "value": "", "context": "", "url": ""}, {"type": "click", "target": "Load more", "value": "", "context": "", "url": ""}]}
+{"id": "P47", "kind": "action", "text": "Hover over the Account menu", "actions": [{"type": "unsupported", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P48", "kind": "action", "text": "Press the Enter key", "actions": [{"type": "unsupported", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P49", "kind": "action", "text": "Log in as standard_user", "actions": [{"type": "unsupported", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "P50", "kind": "action", "text": "Drag the slider to 50%", "actions": [{"type": "unsupported", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "E1", "kind": "expected", "text": "A banner reading 'Order confirmed' is shown", "assertions": [{"type": "text_visible", "text": "Order confirmed", "target": "", "value": ""}]}
+{"id": "E2", "kind": "expected", "text": "Error text \"Email is invalid\" pops up", "assertions": [{"type": "text_visible", "text": "Email is invalid", "target": "", "value": ""}]}
+{"id": "E3", "kind": "expected", "text": "User sees 'Payment declined'", "assertions": [{"type": "text_visible", "text": "Payment declined", "target": "", "value": ""}]}
+{"id": "E4", "kind": "expected", "text": "'Thanks for subscribing!' appears below the form", "assertions": [{"type": "text_visible", "text": "Thanks for subscribing!", "target": "", "value": ""}]}
+{"id": "E5", "kind": "expected", "text": "Welcome message is visible", "assertions": [{"type": "text_visible", "text": "Welcome", "target": "", "value": ""}]}
+{"id": "E6", "kind": "expected", "text": "Settings saved notification is displayed", "assertions": [{"type": "text_visible", "text": "Settings saved", "target": "", "value": ""}]}
+{"id": "E7", "kind": "expected", "text": "No results message appears", "assertions": [{"type": "text_visible", "text": "No results", "target": "", "value": ""}]}
+{"id": "E8", "kind": "expected", "text": "Account locked error is shown", "assertions": [{"type": "text_visible", "text": "Account locked", "target": "", "value": ""}]}
+{"id": "E9", "kind": "expected", "text": "Garden Hose shows up in the results", "assertions": [{"type": "text_visible", "text": "Garden Hose", "target": "", "value": ""}]}
+{"id": "E10", "kind": "expected", "text": "Only Silk Scarf and Garden Hose are visible", "assertions": [{"type": "text_visible", "text": "Silk Scarf", "target": "", "value": ""}, {"type": "text_visible", "text": "Garden Hose", "target": "", "value": ""}]}
+{"id": "E11", "kind": "expected", "text": "The user is taken to the checkout page", "assertions": [{"type": "page", "text": "checkout", "target": "", "value": ""}]}
+{"id": "E12", "kind": "expected", "text": "You are redirected to the home page", "assertions": [{"type": "page", "text": "home", "target": "", "value": ""}]}
+{"id": "E13", "kind": "expected", "text": "Dashboard screen loads", "assertions": [{"type": "page", "text": "Dashboard", "target": "", "value": ""}]}
+{"id": "E14", "kind": "expected", "text": "Login form appears", "assertions": [{"type": "page", "text": "Login", "target": "", "value": ""}]}
+{"id": "E15", "kind": "expected", "text": "Profile page is shown", "assertions": [{"type": "page", "text": "Profile", "target": "", "value": ""}]}
+{"id": "E16", "kind": "expected", "text": "Basket counter displays 4", "assertions": [{"type": "element_text", "text": "", "target": "Basket counter", "value": "4"}]}
+{"id": "E17", "kind": "expected", "text": "Grand total equals $19.99", "assertions": [{"type": "element_text", "text": "", "target": "Grand total", "value": "$19.99"}]}
+{"id": "E18", "kind": "expected", "text": "The Quantity field contains 2", "assertions": [{"type": "element_text", "text": "", "target": "Quantity", "value": "2"}]}
+{"id": "E19", "kind": "expected", "text": "Subtotal reads \u20ac12.00", "assertions": [{"type": "element_text", "text": "", "target": "Subtotal", "value": "\u20ac12.00"}]}
+{"id": "E20", "kind": "expected", "text": "The cart badge shows 0", "assertions": [{"type": "element_text", "text": "", "target": "cart badge", "value": "0"}]}
+{"id": "E21", "kind": "expected", "text": "Silk Scarf is listed first", "assertions": [{"type": "order_first", "text": "Silk Scarf", "target": "", "value": ""}]}
+{"id": "E22", "kind": "expected", "text": "The top result is Garden Hose", "assertions": [{"type": "order_first", "text": "Garden Hose", "target": "", "value": ""}]}
+{"id": "E23", "kind": "expected", "text": "Garden Hose appears at the top of the list", "assertions": [{"type": "order_first", "text": "Garden Hose", "target": "", "value": ""}]}
+{"id": "E24", "kind": "expected", "text": "Products are sorted alphabetically", "assertions": [{"type": "unsupported", "text": "", "target": "", "value": ""}]}
+{"id": "E25", "kind": "expected", "text": "Nothing changes", "assertions": [{"type": "unsupported", "text": "", "target": "", "value": ""}]}

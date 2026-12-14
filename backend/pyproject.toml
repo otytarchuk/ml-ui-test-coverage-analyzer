@@ -17,17 +17,33 @@ dependencies = [
     "arq>=0.28.0",
     "alembic>=1.20.1",
     "pyyaml>=6.0.4",
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
 ]
 
 [project.scripts]
 tca = "tca.cli:main"
 
 [dependency-groups]
+# Model training only (CPU build of PyTorch); not installed in the runtime images.
+train = [
+    "torch>=2.5",
+    "transformers>=4.46",
+    "onnx>=1.17",
+]
 dev = [
     "pytest>=8.3",
     "httpx>=0.28",
     "ruff>=0.8",
 ]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

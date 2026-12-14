@@ -26,6 +26,12 @@ class ProjectConfig(BaseModel):
     preconditions: list[Fixture] = Field(default_factory=list)
     grounding_threshold: float = 0.6
     grounding_margin: float = 0.02
+    # "auto": trained parser if a model is installed, else rules. Or force "rules" / "model".
+    parser: str = "auto"
+    # Values used when a step says "valid data", keyed by field label.
+    test_data: dict[str, str] = Field(default_factory=dict)
+    # Named groups of fields, e.g. "address" -> [Full name, Street address, City, ZIP code].
+    field_groups: dict[str, list[str]] = Field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> "ProjectConfig":

@@ -4,6 +4,8 @@ x-backend-env: &backend-env
   TCA_DEMO_DIR: /demo-app
   # The worker reaches the demo app by its service name.
   TCA_DEMO_BASE_URL: http://demo-app
+  # Trained step parser (`tca train-parser`); without it runs use the rule parser.
+  TCA_PARSER_MODEL_DIR: /parser-model
 
 services:
   db:
@@ -29,6 +31,7 @@ services:
     environment: *backend-env
     volumes:
       - ./demo-app:/demo-app:ro
+      - ./data/models/step-parser:/parser-model:ro
       - artifacts:/artifacts
     # Migrations + idempotent demo seed on every start.
     command: sh -c "tca seed-demo && uvicorn tca.api.main:app --host 0.0.0.0 --port 8000"
@@ -46,6 +49,7 @@ services:
       target: worker
     environment: *backend-env
     volumes:
+      - ./data/models/step-parser:/parser-model:ro
       - artifacts:/artifacts
       - models:/models
     depends_on:

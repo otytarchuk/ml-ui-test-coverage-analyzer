@@ -97,6 +97,31 @@ def _eval(run_id: int, expected_path: Path) -> None:
         print(f"  {case:<8} expected {want:<5} got {got}")
 
 
+def _eval_parsers(which: str, gold: list[Path], show_errors: bool) -> None:
+    from tca.execution import make_parser
+    from tca.executor.parsing import RuleStepParser
+    from tca.ml.step_parser.evaluate import score
+
+    cfg = ProjectConfig.load(settings.demo_dir / "testcases" / "project.yaml")
+    parsers = []
+    if which in ("rules", "both"):
+        parsers.append(RuleStepParser(cfg.pages))
+    if which in ("model", "both"):
+        parsers.append(make_parser(cfg.model_copy(update={"parser": "model"})))
+    cols = ["exact_match", "action_exact", "expected_exact", "action_f1", "type_accuracy"]
+    print(f"{'gold':<26} {'parser':<36} " + " ".join(f"{c:>14}" for c in cols))
+    for path in gold:
+        for parser in parsers:
+            s = score(parser, path)
+            row = " ".join(f"{getattr(s, c):>14.1%}" for c in cols)
+            print(f"{path.name:<26} {s.parser:<36} {row}")
+            if show_errors:
+                for e in s.errors:
+                    print(f"    {e['id']:<8} {e['text'][:70]}")
+                    print(f"             gold {e['gold']}")
+                    print(f"             pred {e['pred']}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="tca")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -124,6 +149,23 @@ def main(argv: list[str] | None = None) -> None:
         "--expected", type=Path, default=settings.demo_dir / "testcases" / "expected_outcomes.csv"
     )
 
+    tr = sub.add_parser(
+        "train-parser", help="fine-tune the step parser on synthetic data (needs --group train)"
+    )
+    tr.add_argument("--out", type=Path, default=settings.parser_model_dir)
+    tr.add_argument("--examples", type=int, default=24000)
+    tr.add_argument("--epochs", type=int, default=4)
+
+    ep = sub.add_parser("eval-parser", help="score parsers on gold step sets")
+    ep.add_argument("--parser", choices=["rules", "model", "both"], default="both")
+    ep.add_argument(
+        "--gold",
+        type=Path,
+        nargs="*",
+        default=sorted((settings.demo_dir.parent / "eval").glob("parser_*.jsonl")),
+    )
+    ep.add_argument("--errors", action="store_true", help="list every mismatch")
+
     args = parser.parse_args(argv)
     if args.cmd == "init-db":
         init_db()
@@ -145,6 +187,13 @@ def main(argv: list[str] | None = None) -> None:
             _eval(run_id, args.eval)
     elif args.cmd == "eval-run":
         _eval(args.run_id, args.expected)
+    elif args.cmd == "train-parser":
+        from tca.ml.step_parser.train import train
+
+        meta = train(args.out, n_examples=args.examples, epochs=args.epochs)
+        print(f"saved to {args.out} ({meta['train_seconds']}s)")
+    elif args.cmd == "eval-parser":
+        _eval_parsers(args.parser, args.gold, args.errors)
 
 
 if __name__ == "__main__":

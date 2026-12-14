@@ -1,0 +1,118 @@
+{"id": "C101.1", "kind": "action", "text": "Open the login page http://localhost:8711", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711"}]}
+{"id": "C101.1e", "kind": "expected", "text": "Sign in form is displayed", "assertions": [{"type": "page", "text": "Sign in", "target": "", "value": ""}]}
+{"id": "C101.2", "kind": "action", "text": "Enter 'standard_user' in the Username field", "actions": [{"type": "fill", "target": "Username", "value": "standard_user", "context": "", "url": ""}]}
+{"id": "C101.3", "kind": "action", "text": "Type demo_pass123 into the password input", "actions": [{"type": "fill", "target": "password", "value": "demo_pass123", "context": "", "url": ""}]}
+{"id": "C101.4", "kind": "action", "text": "Click the Log in button", "actions": [{"type": "click", "target": "Log in", "value": "", "context": "", "url": ""}]}
+{"id": "C101.4e", "kind": "expected", "text": "Products page is shown", "assertions": [{"type": "page", "text": "Products", "target": "", "value": ""}]}
+{"id": "C102.1", "kind": "action", "text": "Navigate to http://localhost:8711", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711"}]}
+{"id": "C102.2", "kind": "action", "text": "Fill in username with standard_user", "actions": [{"type": "fill", "target": "username", "value": "standard_user", "context": "", "url": ""}]}
+{"id": "C102.3", "kind": "action", "text": "Fill in password with wrong_pass", "actions": [{"type": "fill", "target": "password", "value": "wrong_pass", "context": "", "url": ""}]}
+{"id": "C102.4", "kind": "action", "text": "Press Log in", "actions": [{"type": "click", "target": "Log in", "value": "", "context": "", "url": ""}]}
+{"id": "C102.4e", "kind": "expected", "text": "Error 'Invalid username or password' is displayed", "assertions": [{"type": "text_visible", "text": "Invalid username or password", "target": "", "value": ""}]}
+{"id": "C103.1", "kind": "action", "text": "Go to http://localhost:8711", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711"}]}
+{"id": "C103.2", "kind": "action", "text": "Click 'Log in' without entering anything", "actions": [{"type": "click", "target": "Log in", "value": "", "context": "", "url": ""}]}
+{"id": "C103.2e", "kind": "expected", "text": "Message 'Username and password are required' appears", "assertions": [{"type": "text_visible", "text": "Username and password are required", "target": "", "value": ""}]}
+{"id": "C104.1", "kind": "action", "text": "Open http://localhost:8711", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711"}]}
+{"id": "C104.2", "kind": "action", "text": "Enter locked_user into Username", "actions": [{"type": "fill", "target": "Username", "value": "locked_user", "context": "", "url": ""}]}
+{"id": "C104.3", "kind": "action", "text": "Enter demo_pass123 into Password", "actions": [{"type": "fill", "target": "Password", "value": "demo_pass123", "context": "", "url": ""}]}
+{"id": "C104.4", "kind": "action", "text": "Submit the login form", "actions": [{"type": "click", "target": "Submit login form", "value": "", "context": "", "url": ""}]}
+{"id": "C104.4e", "kind": "expected", "text": "An error saying the account has been locked is shown", "assertions": [{"type": "text_visible", "text": "the account has been locked", "target": "", "value": ""}]}
+{"id": "C105.1", "kind": "action", "text": "Open the application at http://localhost:8711", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711"}]}
+{"id": "C105.2", "kind": "action", "text": "Type 'ghost' in the username box and 'whatever' in the password box", "actions": [{"type": "fill", "target": "username", "value": "ghost", "context": "", "url": ""}, {"type": "fill", "target": "password", "value": "whatever", "context": "", "url": ""}]}
+{"id": "C105.3", "kind": "action", "text": "Hit the Log in button", "actions": [{"type": "click", "target": "Log in", "value": "", "context": "", "url": ""}]}
+{"id": "C105.3e", "kind": "expected", "text": "Invalid username or password error is visible", "assertions": [{"type": "text_visible", "text": "Invalid username or password", "target": "", "value": ""}]}
+{"id": "C106.1", "kind": "action", "text": "Click 'Log out' in the top bar", "actions": [{"type": "click", "target": "Log out", "value": "", "context": "", "url": ""}]}
+{"id": "C106.1e", "kind": "expected", "text": "Sign in page is displayed", "assertions": [{"type": "page", "text": "Sign in", "target": "", "value": ""}]}
+{"id": "C106.2", "kind": "action", "text": "Open http://localhost:8711/#/products", "actions": [{"type": "navigate", "target": "", "value": "", "context": "", "url": "http://localhost:8711/#/products"}]}
+{"id": "C106.2e", "kind": "expected", "text": "User is redirected back to the sign in page", "assertions": [{"type": "page", "text": "sign in", "target": "", "value": ""}]}
+{"id": "C107.1", "kind": "action", "text": "Reload the page", "actions": [{"type": "reload", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C107.1e", "kind": "expected", "text": "Products page is still displayed and the top bar is visible", "assertions": [{"type": "page", "text": "Products", "target": "", "value": ""}]}
+{"id": "C201.1", "kind": "action", "text": "Type 'Coffee Mug' into the search field", "actions": [{"type": "fill", "target": "search", "value": "Coffee Mug", "context": "", "url": ""}]}
+{"id": "C201.1e", "kind": "expected", "text": "Only Coffee Mug is listed", "assertions": [{"type": "text_visible", "text": "Coffee Mug", "target": "", "value": ""}]}
+{"id": "C202.1", "kind": "action", "text": "Enter mug in Search products", "actions": [{"type": "fill", "target": "Search products", "value": "mug", "context": "", "url": ""}]}
+{"id": "C202.1e", "kind": "expected", "text": "Coffee Mug is displayed in the results", "assertions": [{"type": "text_visible", "text": "Coffee Mug", "target": "", "value": ""}]}
+{"id": "C203.1", "kind": "action", "text": "Search for 'xyz123'", "actions": [{"type": "fill", "target": "search", "value": "xyz123", "context": "", "url": ""}]}
+{"id": "C203.1e", "kind": "expected", "text": "'No products found' message is displayed", "assertions": [{"type": "text_visible", "text": "No products found", "target": "", "value": ""}]}
+{"id": "C204.1", "kind": "action", "text": "Select 'Electronics' from the Category dropdown", "actions": [{"type": "select", "target": "Category", "value": "Electronics", "context": "", "url": ""}]}
+{"id": "C204.1e", "kind": "expected", "text": "Only Wireless Mouse and USB-C Cable are shown", "assertions": [{"type": "text_visible", "text": "Wireless Mouse", "target": "", "value": ""}, {"type": "text_visible", "text": "USB-C Cable", "target": "", "value": ""}]}
+{"id": "C205.1", "kind": "action", "text": "Choose 'Price (low to high)' in the Sort by list", "actions": [{"type": "select", "target": "Sort by", "value": "Price (low to high)", "context": "", "url": ""}]}
+{"id": "C205.1e", "kind": "expected", "text": "Notebook A5 is the first product", "assertions": [{"type": "order_first", "text": "Notebook A5", "target": "", "value": ""}]}
+{"id": "C206.1", "kind": "action", "text": "Change sorting to Price (high to low)", "actions": [{"type": "fill", "target": "sorting", "value": "Price (high to low)", "context": "", "url": ""}]}
+{"id": "C206.1e", "kind": "expected", "text": "Travel Backpack appears first", "assertions": [{"type": "order_first", "text": "Travel Backpack", "target": "", "value": ""}]}
+{"id": "C207.1", "kind": "action", "text": "Pick Kitchen in the category filter", "actions": [{"type": "select", "target": "category filter", "value": "Kitchen", "context": "", "url": ""}]}
+{"id": "C207.2", "kind": "action", "text": "Type Bottle into the search box", "actions": [{"type": "fill", "target": "search", "value": "Bottle", "context": "", "url": ""}]}
+{"id": "C207.2e", "kind": "expected", "text": "Only Water Bottle is shown", "assertions": [{"type": "text_visible", "text": "Water Bottle", "target": "", "value": ""}]}
+{"id": "C301.1", "kind": "action", "text": "Click 'Add to cart' for Coffee Mug", "actions": [{"type": "click", "target": "Add to cart", "value": "", "context": "Coffee Mug", "url": ""}]}
+{"id": "C301.1e", "kind": "expected", "text": "Button text changes to 'Added'", "assertions": [{"type": "text_visible", "text": "Added", "target": "", "value": ""}]}
+{"id": "C301.2", "kind": "action", "text": "Check the cart badge in the header", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C301.2e", "kind": "expected", "text": "Cart counter shows 1", "assertions": [{"type": "element_text", "text": "", "target": "Cart counter", "value": "1"}]}
+{"id": "C302.1", "kind": "action", "text": "Add Wireless Mouse to the cart", "actions": [{"type": "click", "target": "Add to cart", "value": "", "context": "Wireless Mouse", "url": ""}]}
+{"id": "C302.2", "kind": "action", "text": "Add Wireless Mouse to the cart again", "actions": [{"type": "click", "target": "Add to cart", "value": "", "context": "Wireless Mouse", "url": ""}]}
+{"id": "C302.2e", "kind": "expected", "text": "Cart count is 2", "assertions": [{"type": "element_text", "text": "", "target": "Cart count", "value": "2"}]}
+{"id": "C302.3", "kind": "action", "text": "Open the shopping cart", "actions": [{"type": "navigate", "target": "shopping cart", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "C302.3e", "kind": "expected", "text": "Wireless Mouse quantity is 2", "assertions": [{"type": "element_text", "text": "", "target": "Wireless Mouse quantity", "value": "2"}]}
+{"id": "C303.1", "kind": "action", "text": "Click the cart icon", "actions": [{"type": "click", "target": "cart icon", "value": "", "context": "", "url": ""}]}
+{"id": "C303.2", "kind": "action", "text": "Set Quantity for Coffee Mug to 3", "actions": [{"type": "fill", "target": "Quantity for Coffee Mug", "value": "3", "context": "", "url": ""}]}
+{"id": "C303.2e", "kind": "expected", "text": "Subtotal shows $37.50", "assertions": [{"type": "element_text", "text": "", "target": "Subtotal", "value": "$37.50"}]}
+{"id": "C304.1", "kind": "action", "text": "Go to the cart page", "actions": [{"type": "navigate", "target": "cart page", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "C304.2", "kind": "action", "text": "Click the Remove Coffee Mug button", "actions": [{"type": "click", "target": "Remove Coffee Mug", "value": "", "context": "", "url": ""}]}
+{"id": "C304.2e", "kind": "expected", "text": "'Your cart is empty' is displayed", "assertions": [{"type": "text_visible", "text": "Your cart is empty", "target": "", "value": ""}]}
+{"id": "C304.3", "kind": "action", "text": "Look at the cart counter", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C304.3e", "kind": "expected", "text": "Counter shows 0", "assertions": [{"type": "element_text", "text": "", "target": "Counter", "value": "0"}]}
+{"id": "C305.1", "kind": "action", "text": "Open cart", "actions": [{"type": "navigate", "target": "cart", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "C305.2", "kind": "action", "text": "Enter SAVE10 into the coupon code field", "actions": [{"type": "fill", "target": "coupon code", "value": "SAVE10", "context": "", "url": ""}]}
+{"id": "C305.3", "kind": "action", "text": "Click Apply", "actions": [{"type": "click", "target": "Apply", "value": "", "context": "", "url": ""}]}
+{"id": "C305.3e", "kind": "expected", "text": "'Coupon SAVE10 applied' message is shown", "assertions": [{"type": "text_visible", "text": "Coupon SAVE10 applied", "target": "", "value": ""}]}
+{"id": "C305.4", "kind": "action", "text": "Verify the total", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C305.4e", "kind": "expected", "text": "Total is $53.10", "assertions": [{"type": "element_text", "text": "", "target": "Total", "value": "$53.10"}]}
+{"id": "C306.1", "kind": "action", "text": "Navigate to the cart", "actions": [{"type": "navigate", "target": "cart", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "C306.2", "kind": "action", "text": "Type BADCODE in Coupon code and press Apply", "actions": [{"type": "fill", "target": "Coupon code", "value": "BADCODE", "context": "", "url": ""}, {"type": "click", "target": "Apply", "value": "", "context": "", "url": ""}]}
+{"id": "C306.2e", "kind": "expected", "text": "Error 'Coupon code is not valid' appears", "assertions": [{"type": "text_visible", "text": "Coupon code is not valid", "target": "", "value": ""}]}
+{"id": "C307.1", "kind": "action", "text": "Open the cart with no items in it", "actions": [{"type": "navigate", "target": "cart", "value": "", "context": "", "url": "#/cart"}]}
+{"id": "C307.1e", "kind": "expected", "text": "Your cart is empty", "assertions": [{"type": "text_visible", "text": "Your cart is empty", "target": "", "value": ""}]}
+{"id": "C307.2", "kind": "action", "text": "Click Continue shopping", "actions": [{"type": "click", "target": "Continue shopping", "value": "", "context": "", "url": ""}]}
+{"id": "C307.2e", "kind": "expected", "text": "Products page opens", "assertions": [{"type": "page", "text": "Products", "target": "", "value": ""}]}
+{"id": "C401.1", "kind": "action", "text": "Open the cart and click Proceed to checkout", "actions": [{"type": "navigate", "target": "cart", "value": "", "context": "", "url": "#/cart"}, {"type": "click", "target": "Proceed to checkout", "value": "", "context": "", "url": ""}]}
+{"id": "C401.1e", "kind": "expected", "text": "Checkout form is displayed", "assertions": [{"type": "page", "text": "Checkout", "target": "", "value": ""}]}
+{"id": "C401.2", "kind": "action", "text": "Fill Full name with 'Alex Doe'", "actions": [{"type": "fill", "target": "Full name", "value": "Alex Doe", "context": "", "url": ""}]}
+{"id": "C401.3", "kind": "action", "text": "Enter '1 Main Street' as street address", "actions": [{"type": "fill", "target": "street address", "value": "1 Main Street", "context": "", "url": ""}]}
+{"id": "C401.4", "kind": "action", "text": "Type Dublin into City", "actions": [{"type": "fill", "target": "City", "value": "Dublin", "context": "", "url": ""}]}
+{"id": "C401.5", "kind": "action", "text": "Enter 12345 in the ZIP code field", "actions": [{"type": "fill", "target": "ZIP code", "value": "12345", "context": "", "url": ""}]}
+{"id": "C401.6", "kind": "action", "text": "Tick the terms and conditions checkbox", "actions": [{"type": "check", "target": "terms and conditions", "value": "", "context": "", "url": ""}]}
+{"id": "C401.7", "kind": "action", "text": "Click Place order", "actions": [{"type": "click", "target": "Place order", "value": "", "context": "", "url": ""}]}
+{"id": "C401.7e", "kind": "expected", "text": "'Thank you for your order!' is displayed with an order number", "assertions": [{"type": "text_visible", "text": "Thank you for your order!", "target": "", "value": ""}]}
+{"id": "C402.1", "kind": "action", "text": "Proceed to checkout from the cart", "actions": [{"type": "navigate", "target": "checkout from the cart", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "C402.2", "kind": "action", "text": "Select Express in the Shipping method dropdown", "actions": [{"type": "select", "target": "Shipping method", "value": "Express", "context": "", "url": ""}]}
+{"id": "C402.2e", "kind": "expected", "text": "Order total shows $27.49", "assertions": [{"type": "element_text", "text": "", "target": "Order total", "value": "$27.49"}]}
+{"id": "C403.1", "kind": "action", "text": "Go to checkout", "actions": [{"type": "navigate", "target": "checkout", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "C403.2", "kind": "action", "text": "Complete the address fields with valid data", "actions": [{"type": "fill", "target": "address fields", "value": "<valid>", "context": "", "url": ""}]}
+{"id": "C403.3", "kind": "action", "text": "Choose the Invoice payment option", "actions": [{"type": "click", "target": "Invoice payment", "value": "", "context": "", "url": ""}]}
+{"id": "C403.4", "kind": "action", "text": "Accept terms and place the order", "actions": [{"type": "check", "target": "terms", "value": "", "context": "", "url": ""}, {"type": "click", "target": "place order", "value": "", "context": "", "url": ""}]}
+{"id": "C403.4e", "kind": "expected", "text": "Order confirmation page is shown", "assertions": [{"type": "page", "text": "Order confirmation", "target": "", "value": ""}]}
+{"id": "C404.1", "kind": "action", "text": "Open checkout", "actions": [{"type": "navigate", "target": "checkout", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "C404.2", "kind": "action", "text": "Click Place order with all fields empty", "actions": [{"type": "click", "target": "Place order", "value": "", "context": "", "url": ""}]}
+{"id": "C404.2e", "kind": "expected", "text": "'Please fill in all required fields' error is shown", "assertions": [{"type": "text_visible", "text": "Please fill in all required fields", "target": "", "value": ""}]}
+{"id": "C405.1", "kind": "action", "text": "Open the checkout page", "actions": [{"type": "navigate", "target": "checkout page", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "C405.2", "kind": "action", "text": "Fill all address fields, using 12AB as ZIP code", "actions": [{"type": "fill", "target": "address fields", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "ZIP code", "value": "12AB", "context": "", "url": ""}]}
+{"id": "C405.3", "kind": "action", "text": "Check the terms box and click Place order", "actions": [{"type": "check", "target": "terms", "value": "", "context": "", "url": ""}, {"type": "click", "target": "Place order", "value": "", "context": "", "url": ""}]}
+{"id": "C405.3e", "kind": "expected", "text": "Error 'ZIP code must be 5 digits' is displayed", "assertions": [{"type": "text_visible", "text": "ZIP code must be 5 digits", "target": "", "value": ""}]}
+{"id": "C406.1", "kind": "action", "text": "Proceed to checkout", "actions": [{"type": "navigate", "target": "checkout", "value": "", "context": "", "url": "#/checkout"}]}
+{"id": "C406.2", "kind": "action", "text": "Fill in valid name, address, city and ZIP 12345", "actions": [{"type": "fill", "target": "name", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "address", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "city", "value": "<valid>", "context": "", "url": ""}, {"type": "fill", "target": "ZIP", "value": "12345", "context": "", "url": ""}]}
+{"id": "C406.3", "kind": "action", "text": "Leave terms unchecked and click Place order", "actions": [{"type": "uncheck", "target": "terms", "value": "", "context": "", "url": ""}, {"type": "click", "target": "Place order", "value": "", "context": "", "url": ""}]}
+{"id": "C406.3e", "kind": "expected", "text": "'You must accept the terms and conditions' error appears", "assertions": [{"type": "text_visible", "text": "You must accept the terms and conditions", "target": "", "value": ""}]}
+{"id": "C501.1", "kind": "action", "text": "Click My account", "actions": [{"type": "click", "target": "My account", "value": "", "context": "", "url": ""}]}
+{"id": "C501.2", "kind": "action", "text": "Clear Display name and type 'Alex D.'", "actions": [{"type": "fill", "target": "Display name", "value": "", "context": "", "url": ""}, {"type": "fill", "target": "Display name", "value": "Alex D.", "context": "", "url": ""}]}
+{"id": "C501.3", "kind": "action", "text": "Press Save changes", "actions": [{"type": "click", "target": "Save changes", "value": "", "context": "", "url": ""}]}
+{"id": "C501.3e", "kind": "expected", "text": "'Profile updated' is shown", "assertions": [{"type": "text_visible", "text": "Profile updated", "target": "", "value": ""}]}
+{"id": "C502.1", "kind": "action", "text": "Open My account", "actions": [{"type": "navigate", "target": "My account", "value": "", "context": "", "url": "#/account"}]}
+{"id": "C502.2", "kind": "action", "text": "Enter +353 1 234 5678 in Phone number", "actions": [{"type": "fill", "target": "Phone number", "value": "+353 1 234 5678", "context": "", "url": ""}]}
+{"id": "C502.3", "kind": "action", "text": "Click Save changes", "actions": [{"type": "click", "target": "Save changes", "value": "", "context": "", "url": ""}]}
+{"id": "C502.3e", "kind": "expected", "text": "Profile updated message appears", "assertions": [{"type": "text_visible", "text": "Profile updated", "target": "", "value": ""}]}
+{"id": "C502.4", "kind": "action", "text": "Reload the page", "actions": [{"type": "reload", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C502.4e", "kind": "expected", "text": "Phone number field still contains +353 1 234 5678", "assertions": [{"type": "element_text", "text": "", "target": "Phone number", "value": "+353 1 234 5678"}]}
+{"id": "C503.1", "kind": "action", "text": "Go to the account page", "actions": [{"type": "navigate", "target": "account page", "value": "", "context": "", "url": "#/account"}]}
+{"id": "C503.2", "kind": "action", "text": "Replace Email with 'not-an-email'", "actions": [{"type": "fill", "target": "Email", "value": "not-an-email", "context": "", "url": ""}]}
+{"id": "C503.3", "kind": "action", "text": "Save the profile", "actions": [{"type": "click", "target": "Save profile", "value": "", "context": "", "url": ""}]}
+{"id": "C503.3e", "kind": "expected", "text": "Validation error 'Please enter a valid email address' is shown", "assertions": [{"type": "text_visible", "text": "Please enter a valid email address", "target": "", "value": ""}]}
+{"id": "C504.1", "kind": "action", "text": "Look at the Coffee Mug product card", "actions": [{"type": "observe", "target": "", "value": "", "context": "", "url": ""}]}
+{"id": "C504.1e", "kind": "expected", "text": "An 'Add to wishlist' button is visible", "assertions": [{"type": "text_visible", "text": "Add to wishlist", "target": "", "value": ""}]}

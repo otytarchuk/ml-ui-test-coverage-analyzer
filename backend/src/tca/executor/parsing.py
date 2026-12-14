@@ -29,7 +29,12 @@ class AssertionType(StrEnum):
     TEXT_VISIBLE = "text_visible"  # text is on the page
     ELEMENT_TEXT = "element_text"  # a specific element shows / contains a value
     PAGE = "page"  # a page/form is displayed (heading or URL)
+    ORDER_FIRST = "order_first"  # an item comes first in its list
     UNSUPPORTED = "unsupported"
+
+
+# Fill value meaning "use the project's test data for this field".
+VALID_DATA = "<valid>"
 
 
 class Action(BaseModel):

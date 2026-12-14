@@ -33,3 +33,12 @@ grounding_threshold: 0.6
 
 # Top-1 minus top-2 similarity below this -> ambiguous -> review.
 grounding_margin: 0.02
+
+# Used when a step says "valid data" ("Complete the address fields with valid data").
+test_data:
+  Full name: Alex Doe
+  Street address: 1 Main Street
+  City: Dublin
+  ZIP code: "12345"
+field_groups:
+  address: [Full name, Street address, City, ZIP code]

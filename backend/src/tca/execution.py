@@ -6,9 +6,22 @@ from tca.db import Repository, session_scope
 from tca.db.models import CaseRunRow, Project
 from tca.executor.config import ProjectConfig
 from tca.executor.grounding import EmbeddingGrounder, FastEmbedEmbedder
-from tca.executor.parsing import RuleStepParser
+from tca.executor.parsing import RuleStepParser, StepParser
 from tca.executor.runner import CaseRun, Runner
 from tca.settings import settings
+
+
+def make_parser(config: ProjectConfig) -> StepParser:
+    """Trained parser when a model is installed (or forced), otherwise the rules baseline."""
+    model_dir = settings.parser_model_dir
+    has_model = (model_dir / "model.onnx").exists()
+    if config.parser == "model" and not has_model:
+        raise FileNotFoundError(f"parser model not found in {model_dir}")
+    if config.parser != "rules" and has_model:
+        from tca.ml.step_parser.model import ModelStepParser
+
+        return ModelStepParser(model_dir, config.pages)
+    return RuleStepParser(config.pages)
 
 
 @cache
@@ -31,7 +44,7 @@ def execute_run(run_id: int, headless: bool = True) -> str:
         if run.case_filter:
             wanted = set(run.case_filter)
             cases = [c for c in cases if c.external_id in wanted]
-        parser = RuleStepParser(config.pages)
+        parser = make_parser(config)
         grounder = _grounder()
         runner = Runner(
             parser,

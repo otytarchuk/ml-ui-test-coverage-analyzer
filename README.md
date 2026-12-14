@@ -40,17 +40,18 @@ uv run tca import --project my-app --testcases export.csv --requirements reqs.cs
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The element grounder uses ML today; trace linker, risk model and failure clusters are planned models." src="assets/architecture-light.svg" width="720">
+  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser and element grounder use ML; trace linker, risk model and failure clusters are planned models." src="assets/architecture-light.svg" width="720">
 </picture>
 
-Each manual step is parsed into actions and checks. The element grounder finds the right
-element on the live page with sentence embeddings (bge-small, ONNX, CPU), and Playwright
-performs the action and checks the expected result. When the match is weak or two elements
-are nearly tied, the step goes to review instead of guessing. Every decision is saved with its
-candidates, so a ranker can be trained on real runs.
+Each manual step is read by a fine-tuned ELECTRA-small tagger (14 MB int8 ONNX, CPU) that
+marks the verb, target, value and expected text, so "Fill in valid name, city and ZIP 12345"
+becomes three fills using the project's test data. The element grounder then finds the right
+element on the live page with sentence embeddings (bge-small), and Playwright performs the
+action and checks the expected result. When the match is weak or two elements are nearly
+tied, the step goes to review instead of guessing.
 
-On the demo set it catches all 5 planted bugs with no false failures, and runs 87% of steps
-without a human.
+On the demo set it catches all 5 planted bugs with no false failures, gets 94% of verdicts
+right without a human, and runs 96% of steps automatically.
 
 ## Development
 
@@ -69,5 +70,17 @@ npm install && npm run dev
 
 Without `TCA_REDIS_URL`, runs execute inside the API process, so Redis isn't needed locally.
 
-**Limitation:** step parsing is still rule-based, so vague steps like "fill in all address
-fields with valid data" are sent to review rather than executed.
+### Step parser model
+
+The trained parser isn't stored in git. Train it once (about 11 minutes on a CPU); until
+then runs use the built-in rule parser.
+
+```bash
+cd backend
+uv sync --group train
+uv run tca train-parser     # writes data/models/step-parser
+uv run tca eval-parser      # rules vs model on the labelled sets in eval/
+```
+
+**Limitation:** the parser learns from generated examples, so unusual phrasing still slips
+through (it gets about 87% of unseen wordings exactly right) and those steps go to review.

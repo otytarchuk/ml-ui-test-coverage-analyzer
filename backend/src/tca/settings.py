@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     demo_base_url: str = ""
     artifacts_dir: Path = PROJECT_ROOT / "data" / "artifacts"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    parser_model_dir: Path = PROJECT_ROOT / "data" / "models" / "step-parser"
     # Set -> runs are queued to the arq worker; unset -> runs execute in the API process.
     redis_url: str = ""
 

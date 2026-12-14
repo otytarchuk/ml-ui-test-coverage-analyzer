@@ -21,6 +21,7 @@ from tca.executor.config import ProjectConfig
 from tca.executor.dom import COLLECT_JS, Candidate
 from tca.executor.grounding import EmbeddingGrounder, Scored
 from tca.executor.parsing import (
+    VALID_DATA,
     Action,
     ActionType,
     Assertion,
@@ -29,6 +30,59 @@ from tca.executor.parsing import (
     StepParser,
     content_tokens,
 )
+
+_GROUP_WORDS = {"fields", "form", "details", "section", "information", "data"}
+
+FIRST_IN_LIST_JS = r"""
+(text) => {
+  const want = text.trim().toLowerCase();
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const hits = [...document.querySelectorAll('body *')].filter(el =>
+    visible(el) && el.innerText && el.innerText.trim().toLowerCase().includes(want) &&
+    ![...el.children].some(c => c.innerText && c.innerText.trim().toLowerCase().includes(want)));
+  if (!hits.length) return { found: false };
+  // Climb to the repeated item: an ancestor whose parent has several same-tag children.
+  let item = hits[0];
+  while (item.parentElement && item.parentElement !== document.body) {
+    const sibs = [...item.parentElement.children].filter(c => c.tagName === item.tagName && visible(c));
+    if (sibs.length >= 2) {
+      return { found: true, first: sibs[0] === item, first_text: sibs[0].innerText.trim().split(/\r?\n/)[0] };
+    }
+    item = item.parentElement;
+  }
+  return { found: true, first: false, first_text: '' };
+}
+"""
+
+
+def expand_test_data(actions: list[Action], config: ProjectConfig) -> list[Action]:
+    """Replace "valid data" fills with concrete values from the project's test data."""
+    out: list[Action] = []
+    groups = {k.lower(): v for k, v in config.field_groups.items()}
+    data = config.test_data
+    for a in actions:
+        if a.type is not ActionType.FILL or a.value != VALID_DATA:
+            out.append(a)
+            continue
+        tokens = set(content_tokens(a.target))
+        group = next(
+            (g for g in groups if set(content_tokens(g)) <= tokens and tokens & _GROUP_WORDS), None
+        )
+        if group:
+            out.extend(
+                a.model_copy(update={"target": f, "value": data.get(f, "")}) for f in groups[group]
+            )
+            continue
+        scored = sorted(
+            ((len(tokens & set(content_tokens(k))), -len(k), k) for k in data),
+            reverse=True,
+        )
+        if scored and scored[0][0] > 0:
+            key = scored[0][2]
+            out.append(a.model_copy(update={"target": key, "value": data[key]}))
+        else:
+            out.append(Action(type=ActionType.UNSUPPORTED, raw=a.raw))
+    return out
 
 
 class Status(StrEnum):
@@ -249,8 +303,24 @@ class Runner:
             def check() -> tuple[bool, str]:
                 headings = _norm(" ".join(page.locator("h1, h2").all_inner_texts()))
                 url = page.url.lower()
-                in_url = all(t in url for t in content_tokens(want))
-                return want in headings or in_url, f"{headings} @ {page.url}"
+                # Words may be split across heading and URL: "Order confirmation" ->
+                # heading "Thank you for your order!" + URL "#/confirmation".
+                seen = headings + " " + url
+                found = all(t in seen for t in content_tokens(want))
+                return want in headings or found, f"{headings} @ {page.url}"
+
+            ok, actual = self._poll(check)
+            return AssertionResult(
+                assertion=a, status=Status.PASSED if ok else Status.FAILED, actual=actual
+            )
+
+        if a.type is AssertionType.ORDER_FIRST:
+
+            def check() -> tuple[bool, str]:
+                r = page.evaluate(FIRST_IN_LIST_JS, a.text)
+                if not r.get("found"):
+                    return False, "<not found>"
+                return bool(r.get("first")), f"first is {r.get('first_text', '')!r}"
 
             ok, actual = self._poll(check)
             return AssertionResult(
@@ -293,7 +363,7 @@ class Runner:
             phase=phase, idx=idx, action_text=text, expected_text=expected,
             parsed=parsed, status=Status.PASSED,
         )  # fmt: skip
-        for action in parsed.actions:
+        for action in expand_test_data(parsed.actions, self.config):
             try:
                 res = self._do(page, action)
             except PlaywrightError as exc:
