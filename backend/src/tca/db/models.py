@@ -116,3 +116,29 @@ class CaseRunRow(Base):
     steps: Mapped[list] = mapped_column(JSON, default=list)
 
     run: Mapped[RunRow] = relationship(back_populates="cases")
+
+
+class GroundingLabel(Base):
+    """A reviewer's answer to "which element did this step mean?".
+
+    The runner reuses it next time the same step runs on the same page (selector memory),
+    and `tca train-ranker --include-labels` learns from it.
+    """
+
+    __tablename__ = "grounding_labels"
+    __table_args__ = (UniqueConstraint("project_id", "kind", "target", "context", "url_path"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"))
+    case_external_id: Mapped[str] = mapped_column(String(100), default="")
+    step_text: Mapped[str] = mapped_column(Text, default="")
+    kind: Mapped[str] = mapped_column(String(20))
+    target: Mapped[str] = mapped_column(String(300))  # normalised: lower-case, single spaces
+    context: Mapped[str] = mapped_column(String(300), default="")
+    url_path: Mapped[str] = mapped_column(String(500), default="")
+    selector: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str] = mapped_column(Text, default="")
+    gold_tca_id: Mapped[str] = mapped_column(String(20))
+    candidates: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

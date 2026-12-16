@@ -5,7 +5,8 @@ from functools import cache
 from tca.db import Repository, session_scope
 from tca.db.models import CaseRunRow, Project
 from tca.executor.config import ProjectConfig
-from tca.executor.grounding import EmbeddingGrounder, FastEmbedEmbedder
+from tca.executor.grounding import EmbeddingGrounder, FastEmbedEmbedder, Grounder
+from tca.executor.memory import SelectorMemory
 from tca.executor.parsing import RuleStepParser, StepParser
 from tca.executor.runner import CaseRun, Runner
 from tca.settings import settings
@@ -25,9 +26,23 @@ def make_parser(config: ProjectConfig) -> StepParser:
 
 
 @cache
-def _grounder() -> EmbeddingGrounder:
+def _embedder() -> FastEmbedEmbedder:
     # One embedding model per process; loading it takes a couple of seconds.
-    return EmbeddingGrounder(FastEmbedEmbedder(settings.embedding_model))
+    return FastEmbedEmbedder(settings.embedding_model)
+
+
+@cache
+def _grounder(kind: str = "auto") -> Grounder:
+    """Trained ranker when installed (or forced), otherwise embedding similarity."""
+    model_dir = settings.ranker_model_dir
+    has_model = (model_dir / "ranker.txt").exists()
+    if kind == "ranker" and not has_model:
+        raise FileNotFoundError(f"ranker model not found in {model_dir}")
+    if kind != "embedding" and has_model:
+        from tca.ml.grounding.model import RankerGrounder
+
+        return RankerGrounder(_embedder(), model_dir)
+    return EmbeddingGrounder(_embedder())
 
 
 def execute_run(run_id: int, headless: bool = True) -> str:
@@ -45,13 +60,17 @@ def execute_run(run_id: int, headless: bool = True) -> str:
             wanted = set(run.case_filter)
             cases = [c for c in cases if c.external_id in wanted]
         parser = make_parser(config)
-        grounder = _grounder()
+        grounder = _grounder(config.grounder)
+        memory = SelectorMemory()
+        for label in repo.labels(project):
+            memory.add(label.kind, label.target, label.context, label.url_path, label.selector)
         runner = Runner(
             parser,
             grounder,
             config,
             settings.artifacts_dir,
             base_url=run.base_url or None,
+            memory=memory,
         )
         run.status = "running"
         run.started_at = repo.now()

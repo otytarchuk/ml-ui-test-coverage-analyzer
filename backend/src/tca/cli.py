@@ -122,6 +122,81 @@ def _eval_parsers(which: str, gold: list[Path], show_errors: bool) -> None:
                     print(f"             pred {e['pred']}")
 
 
+EVAL_DIR = settings.demo_dir.parent / "eval"
+SYNTH_DATA = settings.ranker_model_dir.parent.parent / "grounding" / "synth.jsonl"
+
+
+def _label_rows(project: str) -> list[dict]:
+    """Reviewed answers from the review queue, as ranker training rows."""
+    init_db()
+    with session_scope() as session:
+        repo = Repository(session)
+        proj = repo.get_project(project)
+        if proj is None:
+            return []
+        return [
+            {
+                "page": f"label-{lb.id}",
+                "kind": lb.kind,
+                "target": lb.target,
+                "context": lb.context,
+                "value": "",
+                "gold": lb.gold_tca_id,
+                "candidates": lb.candidates,
+            }
+            for lb in repo.labels(proj)
+        ]
+
+
+def _train_ranker(data: Path, pages: int, include_labels: str | None, out: Path) -> None:
+    from tca.execution import _embedder
+    from tca.executor.grounding import EmbeddingGrounder
+    from tca.ml.grounding.synth import collect, iter_rows
+    from tca.ml.grounding.train import train
+
+    if not data.exists():
+        print(f"rendering {pages} synthetic pages -> {data}")
+        print(f"  {collect(pages, data, seed=7)} decisions")
+    rows = list(iter_rows(data))
+    extra = _label_rows(include_labels) if include_labels else []
+    if include_labels:
+        print(f"reviewed answers from {include_labels!r}: {len(extra)}")
+    meta = train(rows, out, EmbeddingGrounder(_embedder()), extra_rows=extra)
+    top = list(meta["importance_gain"].items())[:8]
+    print(f"saved to {out} ({meta['train_seconds']}s, {meta['train_groups']} train groups)")
+    print("top features: " + ", ".join(f"{k} {v:.0f}" for k, v in top))
+
+
+def _eval_grounders(data: Path, gold: list[Path], show_errors: bool) -> None:
+    from tca.execution import _embedder
+    from tca.executor.grounding import EmbeddingGrounder
+    from tca.ml.grounding.evaluate import score
+    from tca.ml.grounding.synth import iter_rows
+    from tca.ml.grounding.train import split_by_page
+
+    grounders: list = [EmbeddingGrounder(_embedder())]
+    if (settings.ranker_model_dir / "ranker.txt").exists():
+        from tca.ml.grounding.model import RankerGrounder
+
+        grounders.append(RankerGrounder(_embedder(), settings.ranker_model_dir))
+    sets = [(p.name, list(iter_rows(p))) for p in gold]
+    if data.exists():
+        sets.insert(0, ("synthetic test pages", split_by_page(list(iter_rows(data)))[2]))
+    cols = ["top1", "acted_right", "acted_wrong", "abstained"]
+    print(f"{'set':<24} {'grounder':<58} {'n':>5} " + " ".join(f"{c:>12}" for c in cols))
+    for name, rows in sets:
+        for g in grounders:
+            s = score(g, rows, g.threshold, g.margin)
+            row = " ".join(f"{getattr(s, c):>12.1%}" for c in cols)
+            print(f"{name:<24} {s.grounder[:58]:<58} {s.n:>5} {row}")
+            if show_errors and not name.startswith("synthetic"):
+                for e in s.errors:
+                    print(
+                        f"    {e['id']}: {e['query']} conf {e['confidence']} margin {e['margin']}"
+                    )
+                    print(f"        gold {e['gold']}\n        got  {e['got']}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="tca")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -166,6 +241,28 @@ def main(argv: list[str] | None = None) -> None:
     )
     ep.add_argument("--errors", action="store_true", help="list every mismatch")
 
+    cg = sub.add_parser(
+        "collect-grounding", help="run demo cases and log every grounding decision (gold set)"
+    )
+    cg.add_argument("--out", type=Path, default=EVAL_DIR / "grounding_demo.raw.jsonl")
+    cg.add_argument("--base-url")
+    cg.add_argument("--cases", nargs="*")
+
+    trr = sub.add_parser("train-ranker", help="train the element ranker (needs --group train)")
+    trr.add_argument("--data", type=Path, default=SYNTH_DATA, help="synthetic decisions JSONL")
+    trr.add_argument("--pages", type=int, default=3000, help="pages to render if --data is missing")
+    trr.add_argument(
+        "--include-labels", metavar="PROJECT", help="also learn from this project's reviews"
+    )
+    trr.add_argument("--out", type=Path, default=settings.ranker_model_dir)
+
+    eg = sub.add_parser("eval-grounder", help="embeddings vs ranker on gold grounding sets")
+    eg.add_argument("--data", type=Path, default=SYNTH_DATA)
+    eg.add_argument(
+        "--gold", type=Path, nargs="*", default=sorted(EVAL_DIR.glob("grounding_*.jsonl"))
+    )
+    eg.add_argument("--errors", action="store_true", help="list misses on the gold sets")
+
     args = parser.parse_args(argv)
     if args.cmd == "init-db":
         init_db()
@@ -194,6 +291,25 @@ def main(argv: list[str] | None = None) -> None:
         print(f"saved to {args.out} ({meta['train_seconds']}s)")
     elif args.cmd == "eval-parser":
         _eval_parsers(args.parser, args.gold, args.errors)
+    elif args.cmd == "collect-grounding":
+        from tca.execution import _grounder
+        from tca.ml.grounding.collect import collect_decisions
+
+        base = settings.demo_dir / "testcases"
+        n = collect_decisions(
+            base / "testrail_export.csv",
+            ProjectConfig.load(base / "project.yaml"),
+            _grounder("embedding"),
+            args.out,
+            settings.artifacts_dir,
+            base_url=args.base_url,
+            cases=args.cases,
+        )
+        print(f"{n} decisions -> {args.out} (check every row, fill in missing gold)")
+    elif args.cmd == "train-ranker":
+        _train_ranker(args.data, args.pages, args.include_labels, args.out)
+    elif args.cmd == "eval-grounder":
+        _eval_grounders(args.data, args.gold, args.errors)
 
 
 if __name__ == "__main__":

@@ -24,8 +24,12 @@ class ProjectConfig(BaseModel):
     pages: dict[str, str] = Field(default_factory=dict)
     defaults: dict[str, str] = Field(default_factory=dict)
     preconditions: list[Fixture] = Field(default_factory=list)
-    grounding_threshold: float = 0.6
-    grounding_margin: float = 0.02
+    # "auto": trained ranker if installed, else embeddings. Or force "embedding" / "ranker".
+    grounder: str = "auto"
+    # Below this confidence / margin a step goes to review. Unset = the grounder's defaults
+    # (cosine 0.6 / 0.02 for embeddings, calibrated probability 0.7 / 0.2 for the ranker).
+    grounding_threshold: float | None = None
+    grounding_margin: float | None = None
     # "auto": trained parser if a model is installed, else rules. Or force "rules" / "model".
     parser: str = "auto"
     # Values used when a step says "valid data", keyed by field label.

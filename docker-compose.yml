@@ -6,6 +6,8 @@ x-backend-env: &backend-env
   TCA_DEMO_BASE_URL: http://demo-app
   # Trained step parser (`tca train-parser`); without it runs use the rule parser.
   TCA_PARSER_MODEL_DIR: /parser-model
+  # Trained element ranker (`tca train-ranker`); without it grounding uses embeddings only.
+  TCA_RANKER_MODEL_DIR: /ranker-model
 
 services:
   db:
@@ -32,6 +34,7 @@ services:
     volumes:
       - ./demo-app:/demo-app:ro
       - ./data/models/step-parser:/parser-model:ro
+      - ./data/models/grounding-ranker:/ranker-model:ro
       - artifacts:/artifacts
     # Migrations + idempotent demo seed on every start.
     command: sh -c "tca seed-demo && uvicorn tca.api.main:app --host 0.0.0.0 --port 8000"
@@ -50,6 +53,7 @@ services:
     environment: *backend-env
     volumes:
       - ./data/models/step-parser:/parser-model:ro
+      - ./data/models/grounding-ranker:/ranker-model:ro
       - artifacts:/artifacts
       - models:/models
     depends_on:

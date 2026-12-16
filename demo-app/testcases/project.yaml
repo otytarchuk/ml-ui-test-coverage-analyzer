@@ -28,11 +28,11 @@ preconditions:
     steps:
       - "Add {product} to the cart"
 
-# Cosine similarity below this -> the step goes to review instead of being executed.
-grounding_threshold: 0.6
-
-# Top-1 minus top-2 similarity below this -> ambiguous -> review.
-grounding_margin: 0.02
+# Element grounder: "auto" uses the trained ranker when installed, else embeddings.
+# Steps whose confidence (or gap to the runner-up) is below the grounder's operating
+# point go to review instead of being executed; override with grounding_threshold /
+# grounding_margin.
+grounder: auto
 
 # Used when a step says "valid data" ("Complete the address fields with valid data").
 test_data:

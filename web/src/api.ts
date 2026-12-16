@@ -94,6 +94,11 @@ export interface Scored {
   tca_id: string;
   description: string;
   score: number;
+  selector: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface ActionResult {
@@ -104,6 +109,7 @@ export interface ActionResult {
   selector: string;
   element: string;
   ranked: Scored[];
+  source: string;
   error: string;
 }
 
@@ -160,3 +166,55 @@ export const runsApi = {
 };
 
 export const artifactUrl = (path: string) => `/api/artifacts/${path}`;
+
+export interface ReviewItem {
+  run_id: number;
+  case: string;
+  title: string;
+  phase: string;
+  step: number;
+  action: number;
+  step_text: string;
+  kind: string;
+  target: string;
+  context: string;
+  error: string;
+  screenshot: string;
+  url_path: string;
+  candidates: Scored[];
+  answer: string | null;
+}
+
+export interface Label {
+  id: number;
+  case: string;
+  step_text: string;
+  target: string;
+  selector: string;
+  description: string;
+}
+
+export const reviewApi = {
+  queue: (p: string) => getJson<ReviewItem[]>(`/api/projects/${enc(p)}/review`),
+  labels: (p: string) => getJson<Label[]>(`/api/projects/${enc(p)}/labels`),
+  async answer(p: string, item: ReviewItem, tcaId: string) {
+    const res = await fetch(`/api/projects/${enc(p)}/review`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        run_id: item.run_id,
+        case: item.case,
+        phase: item.phase,
+        step: item.step,
+        action: item.action,
+        tca_id: tcaId,
+      }),
+    });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return (await res.json()) as Label;
+  },
+  async forget(p: string, id: number) {
+    const res = await fetch(`/api/projects/${enc(p)}/labels/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  },
+};

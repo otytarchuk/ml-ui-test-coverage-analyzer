@@ -126,3 +126,23 @@ a { color: var(--series-1); }
 .small { font-size: 12px; }
 @media (max-width: 640px) { .step { grid-template-columns: 1fr; } }
 button.secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border); }
+
+.review-item { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: 16px; }
+.shot { position: relative; align-self: start; }
+.shot img { width: 100%; display: block; border-radius: 6px; border: 1px solid var(--border); }
+.box { position: absolute; border: 2px solid var(--neutral); border-radius: 3px; background: transparent;
+  padding: 0; cursor: pointer; }
+.box span { position: absolute; top: -10px; left: -10px; min-width: 20px; height: 20px; border-radius: 10px;
+  background: var(--neutral); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.box.active { border-color: var(--series-1); }
+.box.active span { background: var(--series-1); }
+.box.chosen { border-color: var(--good); }
+.box.chosen span { background: var(--good); }
+.picks { display: grid; gap: 6px; align-content: start; }
+.pick { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  justify-self: stretch; text-align: left; background: transparent; color: var(--text-primary);
+  border: 1px solid var(--border); padding: 6px 8px; }
+.pick:hover, .pick.active { border-color: var(--series-1); }
+.pick.chosen { border-color: var(--good); }
+.pick .num { font-weight: 650; color: var(--text-secondary); }
+@media (max-width: 760px) { .review-item { grid-template-columns: 1fr; } }

@@ -19,7 +19,8 @@ from pydantic import BaseModel, Field
 from tca.domain import TestCase
 from tca.executor.config import ProjectConfig
 from tca.executor.dom import COLLECT_JS, Candidate
-from tca.executor.grounding import EmbeddingGrounder, Scored
+from tca.executor.grounding import Grounder, GroundingResult, Scored
+from tca.executor.memory import SelectorMemory, url_key
 from tca.executor.parsing import (
     VALID_DATA,
     Action,
@@ -120,6 +121,12 @@ class ActionResult(BaseModel):
     selector: str = ""
     element: str = ""
     ranked: list[Scored] = Field(default_factory=list)
+    # "memory" when a reviewed answer picked the element instead of the grounder.
+    source: str = ""
+    # Kept only for steps sent to review: the page and every candidate, so a reviewer's
+    # answer can become ranker training data.
+    url_path: str = ""
+    candidates: list[dict] = Field(default_factory=list)
     error: str = ""
 
 
@@ -165,7 +172,7 @@ class Runner:
     def __init__(
         self,
         parser: StepParser,
-        grounder: EmbeddingGrounder,
+        grounder: Grounder,
         config: ProjectConfig,
         artifacts_dir: Path,
         base_url: str | None = None,
@@ -173,16 +180,27 @@ class Runner:
         margin: float | None = None,
         action_timeout_ms: int = 5000,
         assert_timeout_s: float = 2.5,
+        on_decision: Callable[[dict], None] | None = None,
+        memory: SelectorMemory | None = None,
     ) -> None:
         self.parser = parser
         self.grounder = grounder
         self.config = config
         self.base_url = (base_url or config.base_url).rstrip("/")
-        self.threshold = config.grounding_threshold if threshold is None else threshold
-        self.margin = config.grounding_margin if margin is None else margin
+        self.threshold = next(
+            v for v in (threshold, config.grounding_threshold, grounder.threshold) if v is not None
+        )
+        self.margin = next(
+            v for v in (margin, config.grounding_margin, grounder.margin) if v is not None
+        )
         self.artifacts_dir = artifacts_dir
         self.action_timeout_ms = action_timeout_ms
         self.assert_timeout_s = assert_timeout_s
+        # Opt-in: called with every grounding decision and its full candidate list.
+        self.on_decision = on_decision
+        self._where: dict[str, str | int] = {}
+        self.memory = memory or SelectorMemory()
+        self._last_candidates: list[Candidate] = []
 
     # ------------------------------------------------------------------ helpers
     def _url(self, url: str) -> str:
@@ -200,6 +218,45 @@ class Runner:
     @staticmethod
     def _candidates(page: Page) -> list[Candidate]:
         return [Candidate.model_validate(c) for c in page.evaluate(COLLECT_JS)]
+
+    def _remembered(self, page: Page, action: Action) -> Candidate | None:
+        """The element a reviewer picked for this step on this page, if it is still there."""
+        if not self.memory:
+            return None
+        selector = self.memory.lookup(action.type, action.target, action.context, page.url)
+        if selector is None:
+            return None
+        matches = [c for c in self._candidates(page) if c.stable_selector() == selector]
+        return matches[0] if len(matches) == 1 else None
+
+    def _ground(
+        self,
+        page: Page,
+        kind: ActionType | str,
+        target: str,
+        context: str = "",
+        value: str = "",
+        log: bool = True,
+    ) -> GroundingResult:
+        candidates = self._candidates(page)
+        self._last_candidates = candidates
+        g = self.grounder.ground(kind, target, candidates, context, value)
+        if self.on_decision and log:
+            self.on_decision(
+                {
+                    **self._where,
+                    "url": page.url,
+                    "kind": str(kind),
+                    "target": target,
+                    "context": context,
+                    "value": value,
+                    "chosen": g.candidate.tca_id if g.candidate else None,
+                    "confidence": g.confidence,
+                    "margin": g.margin,
+                    "candidates": [c.model_dump() for c in candidates],
+                }
+            )
+        return g
 
     def _poll(self, check: Callable[[], tuple[bool, str]]) -> tuple[bool, str]:
         deadline = time.monotonic() + self.assert_timeout_s
@@ -234,25 +291,32 @@ class Runner:
             page.reload(wait_until="load")
             return ActionResult(action=action, status=Status.PASSED, confidence=1.0)
 
-        g = self.grounder.ground(
-            kind, action.target, self._candidates(page), action.context, action.value
-        )
-        result = ActionResult(
-            action=action,
-            status=Status.PASSED,
-            confidence=g.confidence,
-            margin=g.margin,
-            ranked=g.ranked,
-        )
-        cand = g.candidate
-        if cand is None or g.confidence < self.threshold:
-            result.status = Status.NEEDS_REVIEW
-            result.error = f"low grounding confidence for {action.target!r}"
-            return result
-        if g.margin < self.margin:
-            result.status = Status.NEEDS_REVIEW
-            result.error = f"ambiguous target {action.target!r} (margin {g.margin:.3f})"
-            return result
+        remembered = self._remembered(page, action)
+        if remembered is not None:
+            cand = remembered
+            result = ActionResult(
+                action=action, status=Status.PASSED, confidence=1.0, margin=1.0, source="memory"
+            )
+        else:
+            g = self._ground(page, kind, action.target, action.context, action.value)
+            result = ActionResult(
+                action=action,
+                status=Status.PASSED,
+                confidence=g.confidence,
+                margin=g.margin,
+                ranked=g.ranked,
+            )
+            cand = g.candidate
+            if cand is None or g.confidence < self.threshold or g.margin < self.margin:
+                result.status = Status.NEEDS_REVIEW
+                result.error = (
+                    f"ambiguous target {action.target!r} (margin {g.margin:.3f})"
+                    if cand is not None and g.confidence >= self.threshold
+                    else f"low grounding confidence for {action.target!r}"
+                )
+                result.url_path = url_key(page.url)
+                result.candidates = [c.model_dump() for c in self._last_candidates]
+                return result
         result.selector = cand.stable_selector()
         result.element = cand.describe()
 
@@ -332,7 +396,7 @@ class Runner:
         state: dict[str, float | None] = {"conf": None}
 
         def check() -> tuple[bool, str]:
-            g = self.grounder.ground("assert", a.target, self._candidates(page))
+            g = self._ground(page, "assert", a.target, log=False)
             state["conf"] = g.confidence
             if g.candidate is None or g.confidence < self.threshold:
                 return False, "<not found>"
@@ -340,6 +404,8 @@ class Runner:
             return actual == want or (len(want) > 3 and want in actual), actual
 
         ok, actual = self._poll(check)
+        if self.on_decision:
+            self._ground(page, "assert", a.target)  # log the final decision once
         conf = state["conf"]
         if not ok and (conf is None or conf < self.threshold):
             return AssertionResult(
@@ -358,6 +424,7 @@ class Runner:
         self, page: Page, phase: str, idx: int, text: str, expected: str, shot: Path
     ) -> StepRun:
         start = time.monotonic()
+        self._where = {"case": shot.parent.name, "phase": phase, "step": idx, "text": text}
         parsed = self.parser.parse(text, expected)
         step = StepRun(
             phase=phase, idx=idx, action_text=text, expected_text=expected,

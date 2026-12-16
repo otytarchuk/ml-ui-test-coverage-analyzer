@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api } from "./api";
 import { Dashboard } from "./Dashboard";
+import { Review } from "./Review";
 import { RunDetail } from "./RunDetail";
 import { Runs } from "./Runs";
 
@@ -37,7 +38,13 @@ export default function App() {
   }, [loadProjects]);
 
   const runMatch = hash.match(/^#\/runs\/(\d+)/);
-  const view = runMatch ? "run" : hash.startsWith("#/runs") ? "runs" : "dashboard";
+  const view = runMatch
+    ? "run"
+    : hash.startsWith("#/runs")
+      ? "runs"
+      : hash.startsWith("#/review")
+        ? "review"
+        : "dashboard";
 
   return (
     <div className="page">
@@ -48,8 +55,11 @@ export default function App() {
             <a href="#/" className={view === "dashboard" ? "active" : ""}>
               Coverage
             </a>
-            <a href="#/runs" className={view !== "dashboard" ? "active" : ""}>
+            <a href="#/runs" className={view === "runs" || view === "run" ? "active" : ""}>
               Runs
+            </a>
+            <a href="#/review" className={view === "review" ? "active" : ""}>
+              Review
             </a>
           </nav>
         </div>
@@ -67,6 +77,7 @@ export default function App() {
       {view === "dashboard" && <Dashboard project={project} onImported={(p) => loadProjects(p)} />}
       {view === "runs" && project && <Runs project={project} />}
       {view === "run" && runMatch && <RunDetail runId={Number(runMatch[1])} />}
+      {view === "review" && project && <Review project={project} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ Turns manual test cases into real browser runs and tells you what your tests act
 | Do the manual cases pass in the real app today? | Runs page |
 | Which step failed, and what did the page show instead? | Run details, per-step screenshots |
 | Which steps still need a human to look at them? | Run details, needs review / manual check |
+| Which element did an unclear step mean? | Review page: point at it once, later runs reuse it |
 
 ## Quick start
 
@@ -46,12 +47,17 @@ uv run tca import --project my-app --testcases export.csv --requirements reqs.cs
 Each manual step is read by a fine-tuned ELECTRA-small tagger (14 MB int8 ONNX, CPU) that
 marks the verb, target, value and expected text, so "Fill in valid name, city and ZIP 12345"
 becomes three fills using the project's test data. The element grounder then finds the right
-element on the live page with sentence embeddings (bge-small), and Playwright performs the
-action and checks the expected result. When the match is weak or two elements are nearly
-tied, the step goes to review instead of guessing.
+element on the live page: a LightGBM ranker combines sentence-embedding similarity
+(bge-small) with cues the embeddings miss, such as shared words, icon-only links, the same
+button repeated on every card, and where the element sits. It reports a calibrated
+probability that its pick is right, and Playwright performs the action and checks the
+expected result. When that probability is low or two elements are nearly tied, the step
+goes to the review queue instead of guessing. The element you pick there is remembered for
+that step and page, and becomes training data for the ranker.
 
-On the demo set it catches all 5 planted bugs with no false failures, gets 94% of verdicts
-right without a human, and runs 96% of steps automatically.
+On the demo set it catches all 5 planted bugs with no false failures and gets all 31
+verdicts right without a human. On held-out generated pages the ranker picks the right
+element 98.7% of the time, against 91.4% for embeddings alone.
 
 ## Development
 
@@ -70,17 +76,25 @@ npm install && npm run dev
 
 Without `TCA_REDIS_URL`, runs execute inside the API process, so Redis isn't needed locally.
 
-### Step parser model
+### Models
 
-The trained parser isn't stored in git. Train it once (about 11 minutes on a CPU); until
-then runs use the built-in rule parser.
+Neither trained model is stored in git. Until you train them, runs use the built-in rule
+parser and plain embedding similarity.
 
 ```bash
 cd backend
 uv sync --group train
-uv run tca train-parser     # writes data/models/step-parser
-uv run tca eval-parser      # rules vs model on the labelled sets in eval/
+uv run tca train-parser     # step parser, about 11 minutes on a CPU -> data/models/step-parser
+uv run tca train-ranker     # element ranker, about 2 minutes -> data/models/grounding-ranker
+uv run tca eval-parser      # rules vs model on the labelled step sets in eval/
+uv run tca eval-grounder    # embeddings vs ranker on synthetic pages and the demo gold set
 ```
 
-**Limitation:** the parser learns from generated examples, so unusual phrasing still slips
-through (it gets about 87% of unseen wordings exactly right) and those steps go to review.
+The ranker trains on 3,000 generated web pages rendered in Chromium (product grids, tables,
+forms, icon-only nav links), none of which use the demo shop's labels. Add
+`--include-labels demo-shop` to also learn from your review answers.
+
+**Limitations:** both models learn from generated examples. Unusual phrasing still slips
+through the parser (it gets about 87% of unseen wordings exactly right), and page layouts
+unlike the generated ones can confuse the ranker; both cases go to review rather than being
+guessed.

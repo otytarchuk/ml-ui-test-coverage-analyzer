@@ -4,7 +4,15 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from tca.db.models import CaseRunRow, Project, RequirementRow, RunRow, StepRow, TestCaseRow
+from tca.db.models import (
+    CaseRunRow,
+    GroundingLabel,
+    Project,
+    RequirementRow,
+    RunRow,
+    StepRow,
+    TestCaseRow,
+)
 from tca.domain import Priority, Requirement, Severity, Step, TestCase
 
 
@@ -163,6 +171,35 @@ class Repository:
     def add_case_run(self, run: RunRow, row: CaseRunRow) -> None:
         row.run_id = run.id
         self.s.add(row)
+
+    # grounding labels (review queue) -----------------------------------------------------
+    def labels(self, project: Project) -> list[GroundingLabel]:
+        return list(
+            self.s.scalars(
+                select(GroundingLabel)
+                .where(GroundingLabel.project_id == project.id)
+                .order_by(GroundingLabel.id)
+            )
+        )
+
+    def save_label(self, project: Project, label: GroundingLabel) -> GroundingLabel:
+        """Insert, or replace the answer for the same step on the same page."""
+        existing = self.s.scalar(
+            select(GroundingLabel).where(
+                GroundingLabel.project_id == project.id,
+                GroundingLabel.kind == label.kind,
+                GroundingLabel.target == label.target,
+                GroundingLabel.context == label.context,
+                GroundingLabel.url_path == label.url_path,
+            )
+        )
+        if existing is not None:
+            self.s.delete(existing)
+            self.s.flush()
+        label.project_id = project.id
+        self.s.add(label)
+        self.s.flush()
+        return label
 
     @staticmethod
     def now() -> datetime:
