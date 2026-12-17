@@ -12,6 +12,7 @@ from tca.db.models import (
     RunRow,
     StepRow,
     TestCaseRow,
+    TraceLinkRow,
 )
 from tca.domain import Priority, Requirement, Severity, Step, TestCase
 
@@ -200,6 +201,48 @@ class Repository:
         self.s.add(label)
         self.s.flush()
         return label
+
+    # trace link decisions ---------------------------------------------------------------
+    def trace_links(self, project: Project) -> list[TraceLinkRow]:
+        return list(
+            self.s.scalars(
+                select(TraceLinkRow)
+                .where(TraceLinkRow.project_id == project.id)
+                .order_by(TraceLinkRow.id)
+            )
+        )
+
+    def _trace_link(self, project: Project, requirement: str, case: str) -> TraceLinkRow | None:
+        return self.s.scalar(
+            select(TraceLinkRow).where(
+                TraceLinkRow.project_id == project.id,
+                TraceLinkRow.requirement_key == requirement,
+                TraceLinkRow.case_external_id == case,
+            )
+        )
+
+    def set_trace_link(
+        self,
+        project: Project,
+        requirement: str,
+        case: str,
+        status: str,
+        score: float | None = None,
+        model: str = "",
+    ) -> TraceLinkRow:
+        row = self._trace_link(project, requirement, case) or TraceLinkRow(
+            project_id=project.id, requirement_key=requirement, case_external_id=case
+        )
+        row.status, row.score, row.model = status, score, model
+        self.s.add(row)
+        self.s.flush()
+        return row
+
+    def delete_trace_link(self, project: Project, requirement: str, case: str) -> bool:
+        row = self._trace_link(project, requirement, case)
+        if row is not None:
+            self.s.delete(row)
+        return row is not None
 
     @staticmethod
     def now() -> datetime:

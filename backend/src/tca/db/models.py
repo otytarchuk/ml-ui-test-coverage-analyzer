@@ -142,3 +142,23 @@ class GroundingLabel(Base):
     gold_tca_id: Mapped[str] = mapped_column(String(20))
     candidates: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TraceLinkRow(Base):
+    """A reviewer's decision on a suggested requirement <-> test case link.
+
+    Links from the TMS (`refs`) are not stored here; accepted rows add to them, rejected
+    rows stop the same suggestion from coming back.
+    """
+
+    __tablename__ = "trace_links"
+    __table_args__ = (UniqueConstraint("project_id", "requirement_key", "case_external_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    requirement_key: Mapped[str] = mapped_column(String(100))
+    case_external_id: Mapped[str] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(20))  # accepted | rejected
+    score: Mapped[float | None] = mapped_column(Float)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

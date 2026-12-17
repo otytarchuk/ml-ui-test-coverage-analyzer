@@ -1,0 +1,8 @@
+{
+  "offset": 0, "limit": 2, "size": 2,
+  "_links": {"next": "/api/v2/get_sections/3&suite_id=11&limit=2&offset=2", "prev": null},
+  "sections": [
+    {"id": 100, "suite_id": 11, "name": "Billing", "parent_id": null, "depth": 0, "display_order": 1},
+    {"id": 101, "suite_id": 11, "name": "Invoices", "parent_id": 100, "depth": 1, "display_order": 2}
+  ]
+}

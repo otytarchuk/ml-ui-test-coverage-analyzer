@@ -197,6 +197,97 @@ def _eval_grounders(data: Path, gold: list[Path], show_errors: bool) -> None:
                     print(f"        gold {e['gold']}\n        got  {e['got']}")
 
 
+LINKER_DATA = settings.linker_model_dir.parent.parent / "trace" / "synth.jsonl"
+
+
+def _demo_trace_project():
+    from tca.ml.trace.synth import from_refs
+
+    base = settings.demo_dir / "testcases"
+    return from_refs(
+        "demo refs",
+        parse_requirements_csv(base / "requirements.csv"),
+        parse_testrail_csv(base / "testrail_export.csv").test_cases,
+    )
+
+
+def _synth_trace_projects(data: Path, per_domain: int):
+    from tca.ml.trace.synth import generate, load, save
+
+    if not data.exists():
+        print(f"generating {per_domain} projects per domain -> {data}")
+        save(list(generate(per_domain, seed=1)), data)
+    return load(data)
+
+
+def _train_linker(data: Path, per_domain: int, out: Path) -> None:
+    from tca.execution import _embedder
+    from tca.ml.trace.train import train
+
+    meta = train(_synth_trace_projects(data, per_domain), out, _embedder())
+    weights = sorted(zip(meta["features"], meta["coef"], strict=True), key=lambda kv: -abs(kv[1]))
+    print(
+        f"saved to {out} ({meta['train_seconds']}s, {meta['train_projects']} projects, "
+        f"{meta['train_pairs']} pairs); thresholds {meta['threshold']} / {meta['extra_threshold']}"
+    )
+    print("largest weights: " + ", ".join(f"{k} {v:+.2f}" for k, v in weights[:6]))
+
+
+def _eval_linkers(data: Path, show_errors: bool) -> None:
+    import json
+
+    from tca.execution import _embedder
+    from tca.ml.trace.evaluate import evaluate
+    from tca.ml.trace.model import MODEL_FILE, CosineLinker, LogisticLinker
+    from tca.ml.trace.train import split_by_domain
+
+    model_file = settings.linker_model_dir / MODEL_FILE
+    base = {}
+    linkers: list = []
+    if model_file.exists():
+        base = json.loads(model_file.read_text())["cosine_baseline"]
+        linkers.append(LogisticLinker(_embedder(), settings.linker_model_dir))
+    linkers.insert(0, CosineLinker(_embedder(), **base))
+    sets = [("demo refs", [_demo_trace_project()])]
+    if data.exists():
+        sets.insert(
+            0, ("synthetic test domains", split_by_domain(_synth_trace_projects(data, 0))[2])
+        )
+    cols = ["precision", "recall", "f1", "r_at_1", "r_at_3"]
+    print(f"{'set':<24} {'linker':<46} {'links':>6} " + " ".join(f"{c:>9}" for c in cols))
+    for name, projects in sets:
+        for lk in linkers:
+            s = evaluate(lk, projects)
+            row = " ".join(f"{getattr(s, c):>9.1%}" for c in cols)
+            print(f"{name:<24} {s.linker[:46]:<46} {s.gold_links:>6} {row}")
+            if show_errors and name == "demo refs":
+                for e in s.errors:
+                    print(
+                        f"    {e['case']}: gold {e['gold']} extra {e['extra']} missed {e['missed']}"
+                    )
+                    print(f"        top {e['top']}")
+
+
+def _import_testrail(
+    project: str, url: str, user: str, project_id: int, suite_id: int | None
+) -> None:
+    import getpass
+    import os
+
+    from tca.connectors.testrail_api import TestRailClient, fetch_cases
+
+    key = os.environ.get("TCA_TESTRAIL_API_KEY") or getpass.getpass("TestRail API key: ")
+    with TestRailClient(url, user, key) as client:
+        result = fetch_cases(client, project_id, suite_id)
+    init_db()
+    with session_scope() as session:
+        repo = Repository(session)
+        n = repo.upsert_test_cases(repo.get_or_create_project(project), result.test_cases)
+    print(f"imported {n} test cases into {project!r}")
+    for w in result.warnings:
+        print(f"  warning: {w}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="tca")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -263,6 +354,27 @@ def main(argv: list[str] | None = None) -> None:
     )
     eg.add_argument("--errors", action="store_true", help="list misses on the gold sets")
 
+    it = sub.add_parser(
+        "import-testrail",
+        help="import test cases from the TestRail API (key: TCA_TESTRAIL_API_KEY)",
+    )
+    it.add_argument("--project", required=True, help="project name here")
+    it.add_argument("--url", required=True, help="e.g. https://example.testrail.io")
+    it.add_argument("--user", required=True, help="TestRail user (email)")
+    it.add_argument("--project-id", type=int, required=True)
+    it.add_argument("--suite-id", type=int)
+
+    tl = sub.add_parser("train-linker", help="train the trace linker (needs --group train)")
+    tl.add_argument("--data", type=Path, default=LINKER_DATA, help="generated projects JSONL")
+    tl.add_argument(
+        "--per-domain", type=int, default=30, help="projects per domain if --data is missing"
+    )
+    tl.add_argument("--out", type=Path, default=settings.linker_model_dir)
+
+    el = sub.add_parser("eval-linker", help="embeddings vs trace linker on held-out links")
+    el.add_argument("--data", type=Path, default=LINKER_DATA)
+    el.add_argument("--errors", action="store_true", help="list demo mistakes")
+
     args = parser.parse_args(argv)
     if args.cmd == "init-db":
         init_db()
@@ -310,6 +422,12 @@ def main(argv: list[str] | None = None) -> None:
         _train_ranker(args.data, args.pages, args.include_labels, args.out)
     elif args.cmd == "eval-grounder":
         _eval_grounders(args.data, args.gold, args.errors)
+    elif args.cmd == "import-testrail":
+        _import_testrail(args.project, args.url, args.user, args.project_id, args.suite_id)
+    elif args.cmd == "train-linker":
+        _train_linker(args.data, args.per_domain, args.out)
+    elif args.cmd == "eval-linker":
+        _eval_linkers(args.data, args.errors)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,9 @@ Turns manual test cases into real browser runs and tells you what your tests act
 | Question | Where |
 |---|---|
 | Which requirements have no tests at all? | Coverage page, gaps |
+| Which tests probably cover a requirement nobody linked? | Traceability page: accept or reject each suggestion |
+| Which requirement links in the TMS look wrong? | Traceability page, doubtful links |
+| Can I hand the matrix to someone? | Traceability page: Excel or HTML export |
 | How is coverage spread across priority and severity? | Coverage page, charts |
 | Do the manual cases pass in the real app today? | Runs page |
 | Which step failed, and what did the page show instead? | Run details, per-step screenshots |
@@ -37,11 +40,19 @@ cd backend
 uv run tca import --project my-app --testcases export.csv --requirements reqs.csv --config project.yaml
 ```
 
+Or read the cases straight from TestRail (Import panel in the dashboard, or the command
+below). The API key is used for that one request and isn't stored.
+
+```bash
+TCA_TESTRAIL_API_KEY=... uv run tca import-testrail --project my-app \
+  --url https://example.testrail.io --user you@example.com --project-id 3 --suite-id 11
+```
+
 ## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser and element grounder use ML; trace linker, risk model and failure clusters are planned models." src="assets/architecture-light.svg" width="720">
+  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser, element grounder and trace linker use ML; the risk model and failure clusters are planned." src="assets/architecture-light.svg" width="720">
 </picture>
 
 Each manual step is read by a fine-tuned ELECTRA-small tagger (14 MB int8 ONNX, CPU) that
@@ -55,9 +66,19 @@ expected result. When that probability is low or two elements are nearly tied, t
 goes to the review queue instead of guessing. The element you pick there is remembered for
 that step and page, and becomes training data for the ranker.
 
+The trace linker reads every requirement against every test case and suggests the links
+the TMS is missing. It is a small logistic model over sentence-embedding and keyword
+similarity, the section name, and how clearly one requirement beats the others for that
+case. A case usually tests one requirement, so a second link needs much stronger evidence.
+Accepted suggestions count towards coverage right away, and a TMS link the model finds
+very unlikely is flagged for a second look.
+
 On the demo set it catches all 5 planted bugs with no false failures and gets all 31
 verdicts right without a human. On held-out generated pages the ranker picks the right
-element 98.7% of the time, against 91.4% for embeddings alone.
+element 98.7% of the time, against 91.4% for embeddings alone. On test suites from app
+domains it never trained on, the trace linker finds links with 88% F1 against 80% for
+embeddings alone; on the demo's 30 real TMS links both reach 86%, and the right
+requirement is in the linker's top three for every case.
 
 ## Development
 
@@ -78,7 +99,7 @@ Without `TCA_REDIS_URL`, runs execute inside the API process, so Redis isn't nee
 
 ### Models
 
-Neither trained model is stored in git. Until you train them, runs use the built-in rule
+No trained model is stored in git. Until you train them, the app uses the built-in rule
 parser and plain embedding similarity.
 
 ```bash
@@ -88,13 +109,20 @@ uv run tca train-parser     # step parser, about 11 minutes on a CPU -> data/mod
 uv run tca train-ranker     # element ranker, about 2 minutes -> data/models/grounding-ranker
 uv run tca eval-parser      # rules vs model on the labelled step sets in eval/
 uv run tca eval-grounder    # embeddings vs ranker on synthetic pages and the demo gold set
+uv run tca train-linker     # trace linker, about 1 minute -> data/models/trace-linker
+uv run tca eval-linker      # embeddings vs linker on unseen domains and the demo's TMS links
 ```
 
 The ranker trains on 3,000 generated web pages rendered in Chromium (product grids, tables,
 forms, icon-only nav links), none of which use the demo shop's labels. Add
-`--include-labels demo-shop` to also learn from your review answers.
+`--include-labels demo-shop` to also learn from your review answers. The trace linker
+trains on 240 generated test suites from eight app domains (banking, travel, HR and so
+on, none of them a shop), each with missing requirements, untested ones, messy section
+names, cases that cover two requirements and smoke tests that cover none.
 
 **Limitations:** both models learn from generated examples. Unusual phrasing still slips
 through the parser (it gets about 87% of unseen wordings exactly right), and page layouts
 unlike the generated ones can confuse the ranker; both cases go to review rather than being
-guessed.
+guessed. The trace linker often suggests a closely related second requirement (removing an
+item from the cart also touches "add to cart"), so its suggestions are meant to be
+reviewed, not accepted blindly.

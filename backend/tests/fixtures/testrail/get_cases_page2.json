@@ -1,0 +1,12 @@
+{
+  "offset": 2, "limit": 2, "size": 2,
+  "_links": {"next": null, "prev": "/api/v2/get_cases/3&suite_id=11&limit=2&offset=0"},
+  "cases": [
+    {
+      "id": 1203, "title": "Declined card leaves the invoice open", "section_id": 102,
+      "type_id": 6, "priority_id": 5, "refs": "BILL-12", "custom_severity": 9,
+      "custom_steps_separated": [{"content": "Pay with a declined test card", "expected": "Error 'Payment declined'"}]
+    },
+    {"id": 1204, "title": "", "section_id": 100, "type_id": 6, "priority_id": 2}
+  ]
+}

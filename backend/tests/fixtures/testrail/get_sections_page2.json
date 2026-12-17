@@ -1,0 +1,7 @@
+{
+  "offset": 2, "limit": 2, "size": 1,
+  "_links": {"next": null, "prev": "/api/v2/get_sections/3&suite_id=11&limit=2&offset=0"},
+  "sections": [
+    {"id": 102, "suite_id": 11, "name": "Online payment", "parent_id": 101, "depth": 2, "display_order": 3}
+  ]
+}

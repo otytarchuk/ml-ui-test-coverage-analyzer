@@ -20,6 +20,8 @@ dependencies = [
     "onnxruntime>=1.32.0",
     "tokenizers>=0.23.3",
     "lightgbm>=4.7.0",
+    "openpyxl>=3.1.5",
+    "httpx>=0.29.0",
 ]
 
 [project.scripts]
@@ -35,7 +37,6 @@ train = [
 ]
 dev = [
     "pytest>=8.3",
-    "httpx>=0.28",
     "ruff>=0.8",
 ]
 

@@ -1,0 +1,23 @@
+{
+  "offset": 0, "limit": 2, "size": 2,
+  "_links": {"next": "/api/v2/get_cases/3&suite_id=11&limit=2&offset=2", "prev": null},
+  "cases": [
+    {
+      "id": 1201, "title": "Pay an open invoice by card", "section_id": 102, "template_id": 2,
+      "type_id": 6, "priority_id": 4, "refs": "BILL-12, BILL-14", "custom_severity": 2,
+      "custom_preconds": "Patient has invoice 1042 open.",
+      "custom_steps_separated": [
+        {"content": "Open Billing", "expected": ""},
+        {"content": "Click Pay on invoice 1042", "expected": "Card form opens"},
+        {"content": "Complete the card form", "expected": "Invoice shows Paid"}
+      ]
+    },
+    {
+      "id": 1202, "title": "Download an invoice as PDF", "section_id": 101, "template_id": 1,
+      "type_id": 9, "priority_id": 2, "refs": null, "custom_severity": null,
+      "custom_preconds": null,
+      "custom_steps": "1. Open Billing\n2. Click Download next to invoice 1042",
+      "custom_expected": "1. Invoice list is shown\n2. A PDF is downloaded"
+    }
+  ]
+}

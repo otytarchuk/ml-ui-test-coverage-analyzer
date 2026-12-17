@@ -5,6 +5,7 @@ import { Dashboard } from "./Dashboard";
 import { Review } from "./Review";
 import { RunDetail } from "./RunDetail";
 import { Runs } from "./Runs";
+import { Trace } from "./Trace";
 
 function useHash() {
   const [hash, setHash] = useState(location.hash || "#/");
@@ -44,7 +45,9 @@ export default function App() {
       ? "runs"
       : hash.startsWith("#/review")
         ? "review"
-        : "dashboard";
+        : hash.startsWith("#/trace")
+          ? "trace"
+          : "dashboard";
 
   return (
     <div className="page">
@@ -54,6 +57,9 @@ export default function App() {
           <nav className="nav" aria-label="Main">
             <a href="#/" className={view === "dashboard" ? "active" : ""}>
               Coverage
+            </a>
+            <a href="#/trace" className={view === "trace" ? "active" : ""}>
+              Traceability
             </a>
             <a href="#/runs" className={view === "runs" || view === "run" ? "active" : ""}>
               Runs
@@ -78,6 +84,7 @@ export default function App() {
       {view === "runs" && project && <Runs project={project} />}
       {view === "run" && runMatch && <RunDetail runId={Number(runMatch[1])} />}
       {view === "review" && project && <Review project={project} />}
+      {view === "trace" && project && <Trace project={project} />}
     </div>
   );
 }

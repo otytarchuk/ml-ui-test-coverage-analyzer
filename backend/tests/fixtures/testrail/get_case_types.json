@@ -1,0 +1,5 @@
+[
+  {"id": 1, "is_default": false, "name": "Acceptance"},
+  {"id": 6, "is_default": true, "name": "Functional"},
+  {"id": 9, "is_default": false, "name": "Regression"}
+]

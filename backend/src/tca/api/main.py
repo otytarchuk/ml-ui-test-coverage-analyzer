@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from tca import __version__
-from tca.api.routers import projects, review, runs
+from tca.api.routers import projects, review, runs, trace
 from tca.db import init_db
 from tca.settings import settings
 
@@ -34,6 +34,7 @@ app.add_middleware(
 app.include_router(projects.router)
 app.include_router(runs.router)
 app.include_router(review.router)
+app.include_router(trace.router)
 
 settings.artifacts_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/api/artifacts", StaticFiles(directory=settings.artifacts_dir), name="artifacts")

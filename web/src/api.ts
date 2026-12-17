@@ -218,3 +218,78 @@ export const reviewApi = {
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   },
 };
+
+export type LinkSource = "tms" | "accepted" | "suggested";
+
+export interface TraceLink {
+  requirement: string;
+  case: string;
+  source: LinkSource;
+  score: number | null;
+  doubtful: boolean;
+}
+
+export interface TraceMatrix {
+  linker: string;
+  threshold: number;
+  requirements: {
+    key: string;
+    title: string;
+    priority: Priority | null;
+    component: string;
+    covered: boolean;
+    status: string | null;
+  }[];
+  cases: { id: string; title: string; section: string; status: string | null }[];
+  links: TraceLink[];
+  rejected: TraceLink[];
+  summary: {
+    requirements: number;
+    covered: number;
+    covered_with_suggestions: number;
+    suggested_links: number;
+    doubtful_links: number;
+    unlinked_cases: number;
+  };
+}
+
+async function send(url: string, method: string, body?: unknown) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { "content-type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(detail);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+export const traceApi = {
+  matrix: (p: string) => getJson<TraceMatrix>(`/api/projects/${enc(p)}/trace`),
+  decide: (p: string, requirement: string, caseId: string, status: "accepted" | "rejected") =>
+    send(`/api/projects/${enc(p)}/trace/links`, "PUT", { requirement, case: caseId, status }),
+  undo: (p: string, requirement: string, caseId: string) =>
+    send(
+      `/api/projects/${enc(p)}/trace/links?requirement=${enc(requirement)}&case=${enc(caseId)}`,
+      "DELETE",
+    ),
+  exportUrl: (p: string, kind: "xlsx" | "html") => `/api/projects/${enc(p)}/trace/export.${kind}`,
+};
+
+export interface TestRailImport {
+  url: string;
+  user: string;
+  api_key: string;
+  project_id: number;
+  suite_id?: number | null;
+}
+
+export const importTestRail = (p: string, body: TestRailImport) =>
+  send(`/api/projects/${enc(p)}/import/testrail`, "POST", body) as Promise<ImportResponse>;

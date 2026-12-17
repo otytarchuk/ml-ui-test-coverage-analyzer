@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1, "is_active": true, "label": "Steps", "name": "steps_separated",
+    "system_name": "custom_steps_separated", "type_id": 10,
+    "configs": [{"context": {"is_global": true, "project_ids": null}, "options": {"is_required": false}}]
+  },
+  {
+    "id": 12, "is_active": true, "label": "Severity", "name": "severity",
+    "system_name": "custom_severity", "type_id": 6,
+    "configs": [
+      {"context": {"is_global": false, "project_ids": [3]},
+       "options": {"default_value": "3", "is_required": false, "items": "1, Blocker\n2, Critical\n3, Major\n4, Minor\n5, Trivial"}},
+      {"context": {"is_global": false, "project_ids": [7]},
+       "options": {"default_value": "1", "is_required": false, "items": "1, Cosmetic\n2, Breaks something"}}
+    ]
+  }
+]

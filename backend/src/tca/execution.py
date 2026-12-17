@@ -1,6 +1,7 @@
 """Run orchestration: load a queued run, execute it, persist each case as it finishes."""
 
 from functools import cache
+from typing import TYPE_CHECKING
 
 from tca.db import Repository, session_scope
 from tca.db.models import CaseRunRow, Project
@@ -10,6 +11,9 @@ from tca.executor.memory import SelectorMemory
 from tca.executor.parsing import RuleStepParser, StepParser
 from tca.executor.runner import CaseRun, Runner
 from tca.settings import settings
+
+if TYPE_CHECKING:
+    from tca.ml.trace.model import Linker
 
 
 def make_parser(config: ProjectConfig) -> StepParser:
@@ -43,6 +47,16 @@ def _grounder(kind: str = "auto") -> Grounder:
 
         return RankerGrounder(_embedder(), model_dir)
     return EmbeddingGrounder(_embedder())
+
+
+@cache
+def get_linker() -> "Linker":
+    """Trained trace linker when installed, otherwise plain embedding similarity."""
+    from tca.ml.trace.model import MODEL_FILE, CosineLinker, LogisticLinker
+
+    if (settings.linker_model_dir / MODEL_FILE).exists():
+        return LogisticLinker(_embedder(), settings.linker_model_dir)
+    return CosineLinker(_embedder())
 
 
 def execute_run(run_id: int, headless: bool = True) -> str:

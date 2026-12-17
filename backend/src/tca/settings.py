@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     parser_model_dir: Path = PROJECT_ROOT / "data" / "models" / "step-parser"
     ranker_model_dir: Path = PROJECT_ROOT / "data" / "models" / "grounding-ranker"
+    linker_model_dir: Path = PROJECT_ROOT / "data" / "models" / "trace-linker"
     # Set -> runs are queued to the arq worker; unset -> runs execute in the API process.
     redis_url: str = ""
 

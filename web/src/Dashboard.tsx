@@ -1,7 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { useCallback, useEffect, useState } from "react";
 
-import { api, runsApi, type CoverageSummary, type RequirementCoverage, type Run } from "./api";
+import { api, importTestRail, runsApi, type CoverageSummary, type RequirementCoverage, type Run } from "./api";
 import { Chart } from "./Chart";
 import { chartTheme, isDark } from "./theme";
 import { baseOption, Kpi, pct, StatusBadge } from "./ui";
@@ -200,7 +200,64 @@ function Uploader({ project, onDone }: { project: string; onDone: (p: string) =>
         {busy ? "Importing…" : "Import"}
       </button>
       {msg && <p className="muted">{msg}</p>}
+      <TestRailForm project={name} onDone={onDone} />
     </form>
+  );
+}
+
+function TestRailForm({ project, onDone }: { project: string; onDone: (p: string) => void }) {
+  const [f, setF] = useState({ url: "", user: "", api_key: "", project_id: "", suite_id: "" });
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+
+  async function go() {
+    setBusy(true);
+    try {
+      const r = await importTestRail(project, {
+        url: f.url,
+        user: f.user,
+        api_key: f.api_key,
+        project_id: Number(f.project_id),
+        suite_id: f.suite_id ? Number(f.suite_id) : null,
+      });
+      setMsg(`Imported ${r.imported} test cases${r.warnings.length ? ` (${r.warnings.length} warnings)` : ""}.`);
+      onDone(project);
+    } catch (err) {
+      setMsg(`Import failed: ${(err as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details>
+      <summary>Or import test cases from the TestRail API</summary>
+      <label>
+        TestRail address
+        <input value={f.url} onChange={set("url")} placeholder="https://example.testrail.io" />
+      </label>
+      <label>
+        User
+        <input value={f.user} onChange={set("user")} autoComplete="username" />
+      </label>
+      <label>
+        API key (used once, not stored)
+        <input type="password" value={f.api_key} onChange={set("api_key")} autoComplete="off" />
+      </label>
+      <label>
+        Project ID
+        <input value={f.project_id} onChange={set("project_id")} inputMode="numeric" />
+      </label>
+      <label>
+        Suite ID (optional)
+        <input value={f.suite_id} onChange={set("suite_id")} inputMode="numeric" />
+      </label>
+      <button type="button" onClick={go} disabled={busy || !f.url || !f.user || !f.api_key || !f.project_id}>
+        {busy ? "Importing…" : "Import from TestRail"}
+      </button>
+      {msg && <p className="muted">{msg}</p>}
+    </details>
   );
 }
 

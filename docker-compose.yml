@@ -8,6 +8,8 @@ x-backend-env: &backend-env
   TCA_PARSER_MODEL_DIR: /parser-model
   # Trained element ranker (`tca train-ranker`); without it grounding uses embeddings only.
   TCA_RANKER_MODEL_DIR: /ranker-model
+  # Trained trace linker (`tca train-linker`); without it links are suggested by embeddings.
+  TCA_LINKER_MODEL_DIR: /linker-model
 
 services:
   db:
@@ -35,7 +37,10 @@ services:
       - ./demo-app:/demo-app:ro
       - ./data/models/step-parser:/parser-model:ro
       - ./data/models/grounding-ranker:/ranker-model:ro
+      - ./data/models/trace-linker:/linker-model:ro
       - artifacts:/artifacts
+      # Embedding model cache, shared with the worker (the trace linker needs it here).
+      - models:/models
     # Migrations + idempotent demo seed on every start.
     command: sh -c "tca seed-demo && uvicorn tca.api.main:app --host 0.0.0.0 --port 8000"
     ports:

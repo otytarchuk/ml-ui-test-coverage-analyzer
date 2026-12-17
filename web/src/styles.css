@@ -146,3 +146,32 @@ button.secondary { background: transparent; color: var(--text-primary); border: 
 .pick.chosen { border-color: var(--good); }
 .pick .num { font-weight: 650; color: var(--text-secondary); }
 @media (max-width: 760px) { .review-item { grid-template-columns: 1fr; } }
+
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; }
+h2.sub { margin-top: 20px; }
+a.button { display: inline-block; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 14px; }
+a.button.secondary { color: var(--text-primary); border: 1px solid var(--border); }
+.legend { margin: 8px 0 12px; }
+.links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.links li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.links .score { font-weight: 650; font-variant-numeric: tabular-nums; }
+.links button { padding: 6px 12px; }
+@media (max-width: 640px) { .links li { grid-template-columns: 1fr; } }
+table.matrix { width: auto; font-size: 13px; }
+table.matrix th, table.matrix td { padding: 4px 6px; border: 1px solid var(--border); }
+table.matrix th.sticky { position: sticky; left: 0; background: var(--surface-1); min-width: 220px;
+  max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; z-index: 1; }
+table.matrix th.vcol { vertical-align: bottom; padding: 6px 2px; }
+table.matrix th.vcol span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: ui-monospace, monospace;
+  font-size: 12px; }
+td.cell { text-align: center; width: 26px; min-width: 26px; cursor: default; }
+td.cell.tms { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+td.cell.accepted { background: color-mix(in srgb, var(--series-1) 20%, transparent); color: var(--series-1); }
+td.cell.suggested { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning);
+  outline: 1px dashed var(--warning); outline-offset: -3px; }
+td.cell.doubtful { background: color-mix(in srgb, var(--serious) 18%, transparent); color: var(--serious); }
+.uploader details { display: grid; gap: 10px; }
+.uploader summary { cursor: pointer; color: var(--text-secondary); }
+@media (max-width: 640px) { table.matrix th.sticky { min-width: 140px; max-width: 160px; } }

@@ -1,13 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from tca.api.deps import get_repo, require_project
 from tca.connectors import parse_requirements_csv, parse_testrail_csv
+from tca.connectors.testrail_api import TestRailClient, TestRailError, fetch_cases
 from tca.core import compute_coverage, requirement_coverage
 from tca.core.run_metrics import CaseOutcome, requirement_status
+from tca.core.traceability import with_accepted
 from tca.db import Repository
+from tca.db.models import Project
 from tca.domain import CoverageSummary, RequirementCoverage, TestCase
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -32,6 +35,26 @@ async def import_test_cases(name: str, file: UploadFile, repo: Repo) -> ImportRe
     return ImportResponse(imported=count, warnings=result.warnings)
 
 
+class TestRailImport(BaseModel):
+    url: str
+    user: str
+    api_key: str  # used for this request only, never stored
+    project_id: int
+    suite_id: int | None = None
+
+
+@router.post("/{name}/import/testrail")
+def import_testrail(name: str, body: TestRailImport, repo: Repo) -> ImportResponse:
+    try:
+        with TestRailClient(body.url, body.user, body.api_key) as client:
+            result = fetch_cases(client, body.project_id, body.suite_id)
+    except TestRailError as e:
+        raise HTTPException(502, str(e)) from e
+    project = repo.get_or_create_project(name)
+    count = repo.upsert_test_cases(project, result.test_cases)
+    return ImportResponse(imported=count, warnings=result.warnings)
+
+
 @router.post("/{name}/import/requirements")
 async def import_requirements(name: str, file: UploadFile, repo: Repo) -> ImportResponse:
     items = parse_requirements_csv(await file.read())
@@ -44,10 +67,20 @@ def list_test_cases(name: str, repo: Repo) -> list[TestCase]:
     return repo.test_cases(require_project(repo, name))
 
 
+def linked_cases(repo: Repository, project: Project) -> list[TestCase]:
+    """Test cases with TMS refs plus the links accepted in review."""
+    accepted = {
+        (d.requirement_key, d.case_external_id)
+        for d in repo.trace_links(project)
+        if d.status == "accepted"
+    }
+    return with_accepted(repo.test_cases(project), accepted)
+
+
 @router.get("/{name}/requirements")
 def list_requirements(name: str, repo: Repo) -> list[RequirementCoverage]:
     project = require_project(repo, name)
-    cases = repo.test_cases(project)
+    cases = linked_cases(repo, project)
     rows = requirement_coverage(repo.requirements(project), cases)
     latest = repo.latest_finished_run(project)
     if latest is not None:
@@ -61,4 +94,4 @@ def list_requirements(name: str, repo: Repo) -> list[RequirementCoverage]:
 @router.get("/{name}/coverage")
 def coverage(name: str, repo: Repo) -> CoverageSummary:
     project = require_project(repo, name)
-    return compute_coverage(repo.requirements(project), repo.test_cases(project))
+    return compute_coverage(repo.requirements(project), linked_cases(repo, project))
