@@ -2,6 +2,11 @@
 
 Turns manual test cases into real browser runs and tells you what your tests actually cover.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/coverage-dark.png">
+  <img alt="Coverage page: requirement coverage, pass rate of the last run, and test cases by priority and severity" src="assets/screenshots/coverage-light.png">
+</picture>
+
 ## What it tells you
 
 | Question | Where |
@@ -17,6 +22,43 @@ Turns manual test cases into real browser runs and tells you what your tests act
 | Which element did an unclear step mean? | Review page: point at it once, later runs reuse it |
 | Which test cases have a missing or doubtful priority? | Analytics page: accept or keep each suggestion, with the reasons |
 | Are these 20 red tests 20 problems or 3? | Analytics page, failure groups per run |
+
+## Screenshots
+
+**Traceability**: links the TMS is missing, with how sure the model is.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/traceability-dark.png">
+  <img alt="Traceability page with suggested test-to-requirement links, each with a confidence and Accept / Reject buttons" src="assets/screenshots/traceability-light.png">
+</picture>
+
+**Priorities**: a suggested priority with the reasons behind it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/priorities-dark.png">
+  <img alt="Analytics page suggesting Critical instead of Medium for a test case, with SHAP bars for each reason" src="assets/screenshots/priorities-light.png">
+</picture>
+
+**A run**: every manual case executed in Chromium.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/run-dark.png">
+  <img alt="Run details: pass rate, cases decided automatically, case status by priority and the list of test cases" src="assets/screenshots/run-light.png">
+</picture>
+
+**A failed step**: what each step was turned into, which element was used, and what the page showed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/failed-step-dark.png">
+  <img alt="Steps of a failed case: the total shows $58.41 instead of the expected $53.10, with a screenshot of every step" src="assets/screenshots/failed-step-light.png">
+</picture>
+
+**Failure groups**: failing cases sorted by cause, and whether that cause failed before.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/failure-groups-dark.png">
+  <img alt="Failure groups for a run: each group names the failing check, the step, the earlier runs where it also failed, and links to screenshots" src="assets/screenshots/failure-groups-light.png">
+</picture>
 
 ## Quick start
 
@@ -54,8 +96,26 @@ TCA_TESTRAIL_API_KEY=... uv run tca import-testrail --project my-app \
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser, element grounder, trace linker, risk model and failure clusterer use ML." src="assets/architecture-light.svg" width="720">
+  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser: fine-tuned ELECTRA-small tagger; element grounder: LightGBM LambdaRank), then act and check, results and the dashboard. Below, the trace linker (logistic regression), risk model (LightGBM + SHAP) and failure groups (pair logistic model + hierarchical clustering) read the results. The pre-trained bge-small encoder supplies text similarity." src="assets/architecture-light.svg" width="720">
 </picture>
+
+### The models
+
+Five models are trained in this repo; one pre-trained encoder is used as is. All of them run
+on a CPU. The name is what the app shows on each run and page, so you can tell which model
+made a call.
+
+| Model | Name in the app | Built from | Trained on | Size | How good |
+|---|---|---|---|---|---|
+| Step parser | `tagger:electra-small-discriminator` | [google/electra-small-discriminator](https://huggingface.co/google/electra-small-discriminator), fine-tuned as a token tagger, int8 ONNX | 22,800 generated test steps | 14 MB | 87% of unseen wordings exactly right (rules: 65%) |
+| Element ranker | `lgbm-lambdarank+embedding-cosine:BAAI/bge-small-en-v1.5` | LightGBM LambdaRank over 45 features, isotonic calibration | 3,000 generated web pages rendered in Chromium | 0.4 MB | right element 98.7% of the time (embeddings alone: 91.4%) |
+| Trace linker | `logistic+embedding-cosine:BAAI/bge-small-en-v1.5` | logistic regression over 16 features | 150 generated test suites, 13,429 test/requirement pairs | 8 KB | 88% F1 on unseen domains (embeddings alone: 80%) |
+| Risk model | `lightgbm+pca:BAAI/bge-small-en-v1.5` | two LightGBM classifiers (priority, severity), SHAP reasons | 2,642 generated test cases from 200 projects | 1.3 MB | 59% of priorities exact (copying the requirement's: 50%) |
+| Failure clusterer | `pair-logistic:BAAI/bge-small-en-v1.5` | logistic pair model + hierarchical clustering | 200 generated failing runs, 28,313 failure pairs | 8 KB | 97.7% B-cubed F1 (error signature: 96.1%) |
+| Text encoder | `BAAI/bge-small-en-v1.5` | pre-trained [sentence encoder](https://huggingface.co/BAAI/bge-small-en-v1.5), used as is through fastembed (ONNX) | not trained here | ~70 MB, downloaded on first run | |
+
+Scores for the trace linker and risk model are on app domains the models never saw in
+training. More detail on each model follows.
 
 Each manual step is read by a fine-tuned ELECTRA-small tagger (14 MB int8 ONNX, CPU) that
 marks the verb, target, value and expected text, so "Fill in valid name, city and ZIP 12345"
