@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from tca.db.models import (
     CaseRunRow,
     GroundingLabel,
+    PriorityReviewRow,
     Project,
     RequirementRow,
     RunRow,
@@ -240,6 +241,51 @@ class Repository:
 
     def delete_trace_link(self, project: Project, requirement: str, case: str) -> bool:
         row = self._trace_link(project, requirement, case)
+        if row is not None:
+            self.s.delete(row)
+        return row is not None
+
+    # priority / severity decisions -------------------------------------------------------
+    def priority_reviews(self, project: Project) -> list[PriorityReviewRow]:
+        return list(
+            self.s.scalars(
+                select(PriorityReviewRow)
+                .where(PriorityReviewRow.project_id == project.id)
+                .order_by(PriorityReviewRow.id)
+            )
+        )
+
+    def _priority_review(self, project: Project, case: str, field: str) -> PriorityReviewRow | None:
+        return self.s.scalar(
+            select(PriorityReviewRow).where(
+                PriorityReviewRow.project_id == project.id,
+                PriorityReviewRow.case_external_id == case,
+                PriorityReviewRow.field == field,
+            )
+        )
+
+    def set_priority_review(
+        self,
+        project: Project,
+        case: str,
+        field: str,
+        status: str,
+        original: str | None,
+        value: str,
+        confidence: float | None = None,
+        model: str = "",
+    ) -> PriorityReviewRow:
+        row = self._priority_review(project, case, field) or PriorityReviewRow(
+            project_id=project.id, case_external_id=case, field=field
+        )
+        row.status, row.original, row.value = status, original, value
+        row.confidence, row.model = confidence, model
+        self.s.add(row)
+        self.s.flush()
+        return row
+
+    def delete_priority_review(self, project: Project, case: str, field: str) -> bool:
+        row = self._priority_review(project, case, field)
         if row is not None:
             self.s.delete(row)
         return row is not None

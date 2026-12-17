@@ -129,3 +129,23 @@ def execute_run(run_id: int, headless: bool = True) -> str:
         run.error = error
         run.finished_at = repo.now()
     return status
+
+
+@cache
+def get_risk_model():
+    """Trained priority / severity model, or None (the heuristic is used instead)."""
+    from tca.ml.risk.model import META_FILE, RiskModel
+
+    if (settings.risk_model_dir / META_FILE).exists():
+        return RiskModel(_embedder(), settings.risk_model_dir)
+    return None
+
+
+@cache
+def get_clusterer():
+    """Trained failure clusterer when installed, otherwise the error-signature baseline."""
+    from tca.ml.failures.model import MODEL_FILE, PairClusterer, SignatureClusterer
+
+    if (settings.failure_model_dir / MODEL_FILE).exists():
+        return PairClusterer(_embedder(), settings.failure_model_dir)
+    return SignatureClusterer()

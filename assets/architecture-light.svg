@@ -40,23 +40,21 @@
 <text x="206.0" y="466.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">screenshots, traces, candidates</text>
 <rect x="384" y="426" width="260" height="60" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="1"/>
 <text x="514.0" y="446.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#2C2C2A">Dashboard + reports</text>
-<text x="514.0" y="466.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">coverage, matrix, runs</text>
+<text x="514.0" y="466.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">coverage, matrix, runs, analytics</text>
 <path d="M336 456 L382 456" fill="none" stroke="#73726C" stroke-width="1.4" marker-end="url(#ah)"/>
 <path d="M164 486 L164 530" fill="none" stroke="#73726C" stroke-width="1.4" marker-end="url(#ah)"/>
-<path d="M514 532 L514 488" fill="none" stroke="#73726C" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M514 532 L514 488" fill="none" stroke="#73726C" stroke-width="1.4" marker-end="url(#ah)"/>
 <rect x="76" y="532" width="176" height="60" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.6"/>
 <text x="164.0" y="552.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#04342C">Trace linker</text>
 <text x="164.0" y="572.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#0F6E56">tests ↔ requirements</text>
-<rect x="272" y="532" width="176" height="60" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="360.0" y="552.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#26215C">Risk model</text>
-<text x="360.0" y="572.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">LightGBM + SHAP</text>
-<rect x="468" y="532" width="176" height="60" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="556.0" y="552.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#26215C">Failure clusters</text>
-<text x="556.0" y="572.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">CLIP + HDBSCAN</text>
+<rect x="272" y="532" width="176" height="60" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.6"/>
+<text x="360.0" y="552.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#04342C">Risk model</text>
+<text x="360.0" y="572.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#0F6E56">LightGBM + SHAP</text>
+<rect x="468" y="532" width="176" height="60" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.6"/>
+<text x="556.0" y="552.0" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#04342C">Failure groups</text>
+<text x="556.0" y="572.0" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#0F6E56">pair model + clustering</text>
 <rect x="76" y="634" width="16" height="16" rx="3" fill="#F1EFE8" stroke="#888780" stroke-width="1"/>
 <text x="100" y="642" dominant-baseline="central" font-size="13" fill="#5F5E5A">Rules / code</text>
 <rect x="256" y="634" width="16" height="16" rx="3" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.6"/>
 <text x="280" y="642" dominant-baseline="central" font-size="13" fill="#5F5E5A">ML in use</text>
-<rect x="466" y="634" width="16" height="16" rx="3" fill="#EEEDFE" stroke="#534AB7" stroke-width="1" stroke-dasharray="3 2"/>
-<text x="490" y="642" dominant-baseline="central" font-size="13" fill="#5F5E5A">Own models (planned)</text>
 </svg>

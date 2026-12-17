@@ -10,6 +10,10 @@ x-backend-env: &backend-env
   TCA_RANKER_MODEL_DIR: /ranker-model
   # Trained trace linker (`tca train-linker`); without it links are suggested by embeddings.
   TCA_LINKER_MODEL_DIR: /linker-model
+  # Priority / severity model (`tca train-risk`); without it a requirement/section heuristic.
+  TCA_RISK_MODEL_DIR: /risk-model
+  # Failure clusterer (`tca train-clusterer`); without it failures group by error signature.
+  TCA_FAILURE_MODEL_DIR: /failure-model
 
 services:
   db:
@@ -38,6 +42,8 @@ services:
       - ./data/models/step-parser:/parser-model:ro
       - ./data/models/grounding-ranker:/ranker-model:ro
       - ./data/models/trace-linker:/linker-model:ro
+      - ./data/models/risk:/risk-model:ro
+      - ./data/models/failure-clusterer:/failure-model:ro
       - artifacts:/artifacts
       # Embedding model cache, shared with the worker (the trace linker needs it here).
       - models:/models

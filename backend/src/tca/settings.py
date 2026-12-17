@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     parser_model_dir: Path = PROJECT_ROOT / "data" / "models" / "step-parser"
     ranker_model_dir: Path = PROJECT_ROOT / "data" / "models" / "grounding-ranker"
     linker_model_dir: Path = PROJECT_ROOT / "data" / "models" / "trace-linker"
+    risk_model_dir: Path = PROJECT_ROOT / "data" / "models" / "risk"
+    failure_model_dir: Path = PROJECT_ROOT / "data" / "models" / "failure-clusterer"
     # Set -> runs are queued to the arq worker; unset -> runs execute in the API process.
     redis_url: str = ""
 

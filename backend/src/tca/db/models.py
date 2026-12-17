@@ -162,3 +162,27 @@ class TraceLinkRow(Base):
     score: Mapped[float | None] = mapped_column(Float)
     model: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PriorityReviewRow(Base):
+    """A reviewer's decision on a suggested priority or severity.
+
+    The imported TMS value stays as it was; an accepted row overrides it here (coverage
+    weights, filters), a rejected row keeps the TMS value and silences the suggestion.
+    `original` is the TMS value at decision time, so a later re-import that changes it
+    makes the decision stale and the suggestion is shown again.
+    """
+
+    __tablename__ = "priority_reviews"
+    __table_args__ = (UniqueConstraint("project_id", "case_external_id", "field"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    case_external_id: Mapped[str] = mapped_column(String(100))
+    field: Mapped[str] = mapped_column(String(20))  # priority | severity
+    status: Mapped[str] = mapped_column(String(20))  # accepted | rejected
+    original: Mapped[str | None] = mapped_column(String(20))
+    value: Mapped[str] = mapped_column(String(20))
+    confidence: Mapped[float | None] = mapped_column(Float)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

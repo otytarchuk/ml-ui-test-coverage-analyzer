@@ -268,6 +268,191 @@ def _eval_linkers(data: Path, show_errors: bool) -> None:
                     print(f"        top {e['top']}")
 
 
+RISK_DATA = settings.risk_model_dir.parent.parent / "risk" / "synth.jsonl"
+
+
+def _demo_risk_project():
+    from tca.ml.risk.synth import from_tms
+
+    base = settings.demo_dir / "testcases"
+    return from_tms(
+        "demo TMS",
+        parse_requirements_csv(base / "requirements.csv"),
+        parse_testrail_csv(base / "testrail_export.csv").test_cases,
+    )
+
+
+def _synth_risk_projects(data: Path, per_domain: int):
+    from tca.ml.risk.synth import generate, load, save
+
+    if not data.exists():
+        print(f"generating {per_domain} suites per domain -> {data}")
+        save(list(generate(per_domain, seed=3)), data)
+    return load(data)
+
+
+def _train_risk(data: Path, per_domain: int, out: Path) -> None:
+    from tca.execution import _embedder
+    from tca.ml.risk.train import train
+
+    meta = train(_synth_risk_projects(data, per_domain), out, _embedder())
+    print(
+        f"saved to {out} ({meta['train_seconds']}s, {meta['train_projects']} suites, "
+        f"{meta['train_cases']} cases); trees {meta['trees']}; "
+        f"suspicious below {meta['suspicious_below']} (val flag F1 {meta['val_flag_f1']:.1%})"
+    )
+    print("top features: " + ", ".join(meta["top_features"]))
+
+
+def _eval_risk(data: Path, show_rows: bool) -> None:
+    import json
+
+    from tca.domain import Priority
+    from tca.execution import _embedder
+    from tca.ml.risk.evaluate import evaluate_heuristic, evaluate_majority, evaluate_model
+    from tca.ml.risk.model import META_FILE, RiskModel
+    from tca.ml.risk.train import split_by_domain
+
+    meta_file = settings.risk_model_dir / META_FILE
+    model = RiskModel(_embedder(), settings.risk_model_dir) if meta_file.exists() else None
+    majority = (
+        Priority(json.loads(meta_file.read_text())["majority_priority"])
+        if model
+        else (Priority.MEDIUM)
+    )
+    sets = [("demo TMS", [_demo_risk_project()])]
+    if data.exists():
+        sets.insert(
+            0, ("synthetic test domains", split_by_domain(_synth_risk_projects(data, 0))[2])
+        )
+    print(
+        f"{'set':<24} {'predictor':<44} {'cases':>6} {'acc':>7} {'macroF1':>8} {'±1':>7}"
+        f" {'flags':>6} {'flagP':>7} {'flagR':>7}"
+    )
+    for name, projects in sets:
+        scores = [evaluate_majority(projects, majority), evaluate_heuristic(projects)]
+        if model:
+            scores.append(evaluate_model(model, projects))
+        for s in scores:
+            fp = (
+                f"{s.flag_precision:>7.1%} {s.flag_recall:>7.1%}"
+                if s.planted
+                else f"{'':>7} {'':>7}"
+            )
+            print(
+                f"{name:<24} {s.predictor[:44]:<44} {s.cases:>6} {s.accuracy:>7.1%} "
+                f"{s.macro_f1:>8.1%} {s.within:>7.1%} {s.flagged:>6} {fp}"
+            )
+        if show_rows and name == "demo TMS" and model:
+            for r in scores[-1].rows:
+                mark = "FLAG" if r["flag"] else ("ok" if r["gold"] == r["predicted"] else "--")
+                print(
+                    f"    {mark:<4} {r['case'][:50]:<50} tms {r['gold']:<8} model {r['predicted']:<8} {r['p']}"
+                )
+
+
+FAILURE_DATA = settings.failure_model_dir.parent.parent / "failures" / "synth.jsonl"
+
+
+def _collect_failures(run_ids: list[int], out: Path) -> None:
+    import json
+
+    from tca.core.analytics import run_failures
+
+    init_db()
+    with session_scope() as s:
+        repo = Repository(s)
+        records = []
+        for rid in run_ids:
+            run = repo.get_run(rid)
+            if run is None:
+                raise SystemExit(f"run {rid} not found")
+            records += run_failures(repo, run)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        for r in records:
+            f.write(json.dumps({**r.to_json(), "cause": ""}) + "\n")
+    print(f"{len(records)} failures -> {out} (fill in 'cause' for every row)")
+
+
+def _gold_failure_sets(paths: list[Path]):
+    import json
+
+    from tca.ml.failures.records import FailureRecord
+    from tca.ml.failures.synth import FailureSet
+
+    sets = []
+    for path in paths:
+        rows = [json.loads(line) for line in path.open() if line.strip()]
+        causes = [r.pop("cause") for r in rows]
+        sets.append(FailureSet(path.stem, [FailureRecord(**r) for r in rows], causes))
+    return sets
+
+
+def _synth_failures(data: Path, per_domain: int):
+    from tca.ml.failures.synth import generate, load, save
+
+    if not data.exists():
+        print(f"generating {per_domain} failure sets per domain -> {data}")
+        save(list(generate(per_domain, seed=5)), data)
+    return load(data)
+
+
+def _train_clusterer(data: Path, per_domain: int, out: Path) -> None:
+    from tca.execution import _embedder
+    from tca.ml.failures.train import train
+
+    meta = train(_synth_failures(data, per_domain), out, _embedder())
+    weights = sorted(zip(meta["features"], meta["coef"], strict=True), key=lambda kv: -abs(kv[1]))
+    print(
+        f"saved to {out} ({meta['train_seconds']}s, {meta['train_sets']} sets, "
+        f"{meta['train_pairs']} pairs); cut {meta['threshold']} (val F1 {meta['val_f1']:.1%}), "
+        f"embedding baseline cut {meta['embedding_baseline']['threshold']}"
+    )
+    print("largest weights: " + ", ".join(f"{k} {v:+.2f}" for k, v in weights[:6]))
+
+
+def _eval_clusterers(data: Path, gold: list[Path], show: bool) -> None:
+    import json
+
+    from tca.execution import _embedder
+    from tca.ml.failures.evaluate import evaluate
+    from tca.ml.failures.model import (
+        MODEL_FILE,
+        EmbeddingClusterer,
+        PairClusterer,
+        SignatureClusterer,
+    )
+    from tca.ml.failures.train import split_by_domain
+
+    model_file = settings.failure_model_dir / MODEL_FILE
+    clusterers: list = [SignatureClusterer()]
+    if model_file.exists():
+        t = json.loads(model_file.read_text())["embedding_baseline"]["threshold"]
+        clusterers += [EmbeddingClusterer(_embedder(), t)]
+        clusterers.append(PairClusterer(_embedder(), settings.failure_model_dir))
+    else:
+        clusterers.append(EmbeddingClusterer(_embedder()))
+    sets = [(p.stem, _gold_failure_sets([p])) for p in gold]
+    if data.exists():
+        sets.insert(0, ("synthetic test domains", split_by_domain(_synth_failures(data, 0))[2]))
+    print(
+        f"{'set':<24} {'clusterer':<44} {'fails':>6} {'causes':>6} {'groups':>6}"
+        f" {'B3 P':>7} {'B3 R':>7} {'B3 F1':>7} {'ARI':>7}"
+    )
+    for name, fsets in sets:
+        for c in clusterers:
+            s = evaluate(c, fsets)
+            print(
+                f"{name:<24} {s.clusterer[:44]:<44} {s.failures:>6} {s.causes:>6} {s.groups:>6}"
+                f" {s.precision:>7.1%} {s.recall:>7.1%} {s.f1:>7.1%} {s.ari:>7.2f}"
+            )
+            if show and name != "synthetic test domains":
+                for d in s.details:
+                    for g, cause, text in d["rows"]:
+                        print(f"    group {g:<3} {cause:<12} {text[:90]}")
+
+
 def _import_testrail(
     project: str, url: str, user: str, project_id: int, suite_id: int | None
 ) -> None:
@@ -375,6 +560,38 @@ def main(argv: list[str] | None = None) -> None:
     el.add_argument("--data", type=Path, default=LINKER_DATA)
     el.add_argument("--errors", action="store_true", help="list demo mistakes")
 
+    trk = sub.add_parser("train-risk", help="train the priority / severity model")
+    trk.add_argument("--data", type=Path, default=RISK_DATA, help="generated suites JSONL")
+    trk.add_argument(
+        "--per-domain", type=int, default=40, help="suites per domain if --data is missing"
+    )
+    trk.add_argument("--out", type=Path, default=settings.risk_model_dir)
+
+    erk = sub.add_parser("eval-risk", help="baselines vs priority model on held-out suites + demo")
+    erk.add_argument("--data", type=Path, default=RISK_DATA)
+    erk.add_argument("--rows", action="store_true", help="list every demo case")
+
+    cf = sub.add_parser("collect-failures", help="dump the failures of runs for a gold set")
+    cf.add_argument("run_ids", type=int, nargs="+")
+    cf.add_argument("--out", type=Path, default=EVAL_DIR / "failures_demo.raw.jsonl")
+
+    tc = sub.add_parser("train-clusterer", help="train the failure clusterer (needs --group train)")
+    tc.add_argument("--data", type=Path, default=FAILURE_DATA, help="generated failures JSONL")
+    tc.add_argument(
+        "--per-domain", type=int, default=40, help="sets per domain if --data is missing"
+    )
+    tc.add_argument("--out", type=Path, default=settings.failure_model_dir)
+
+    ec = sub.add_parser("eval-clusterer", help="baselines vs failure clusterer")
+    ec.add_argument("--data", type=Path, default=FAILURE_DATA)
+    ec.add_argument(
+        "--gold",
+        type=Path,
+        nargs="*",
+        default=sorted(p for p in EVAL_DIR.glob("failures_*.jsonl") if ".raw" not in p.name),
+    )
+    ec.add_argument("--groups", action="store_true", help="show the groups on the gold sets")
+
     args = parser.parse_args(argv)
     if args.cmd == "init-db":
         init_db()
@@ -428,6 +645,16 @@ def main(argv: list[str] | None = None) -> None:
         _train_linker(args.data, args.per_domain, args.out)
     elif args.cmd == "eval-linker":
         _eval_linkers(args.data, args.errors)
+    elif args.cmd == "collect-failures":
+        _collect_failures(args.run_ids, args.out)
+    elif args.cmd == "train-clusterer":
+        _train_clusterer(args.data, args.per_domain, args.out)
+    elif args.cmd == "eval-clusterer":
+        _eval_clusterers(args.data, args.gold, args.groups)
+    elif args.cmd == "train-risk":
+        _train_risk(args.data, args.per_domain, args.out)
+    elif args.cmd == "eval-risk":
+        _eval_risk(args.data, args.rows)
 
 
 if __name__ == "__main__":

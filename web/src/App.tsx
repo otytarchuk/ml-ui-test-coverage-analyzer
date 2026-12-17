@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { Analytics } from "./Analytics";
 import { api } from "./api";
 import { Dashboard } from "./Dashboard";
 import { Review } from "./Review";
@@ -47,7 +48,9 @@ export default function App() {
         ? "review"
         : hash.startsWith("#/trace")
           ? "trace"
-          : "dashboard";
+          : hash.startsWith("#/analytics")
+            ? "analytics"
+            : "dashboard";
 
   return (
     <div className="page">
@@ -60,6 +63,9 @@ export default function App() {
             </a>
             <a href="#/trace" className={view === "trace" ? "active" : ""}>
               Traceability
+            </a>
+            <a href="#/analytics" className={view === "analytics" ? "active" : ""}>
+              Analytics
             </a>
             <a href="#/runs" className={view === "runs" || view === "run" ? "active" : ""}>
               Runs
@@ -85,6 +91,7 @@ export default function App() {
       {view === "run" && runMatch && <RunDetail runId={Number(runMatch[1])} />}
       {view === "review" && project && <Review project={project} />}
       {view === "trace" && project && <Trace project={project} />}
+      {view === "analytics" && project && <Analytics project={project} />}
     </div>
   );
 }

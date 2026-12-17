@@ -15,6 +15,8 @@ Turns manual test cases into real browser runs and tells you what your tests act
 | Which step failed, and what did the page show instead? | Run details, per-step screenshots |
 | Which steps still need a human to look at them? | Run details, needs review / manual check |
 | Which element did an unclear step mean? | Review page: point at it once, later runs reuse it |
+| Which test cases have a missing or doubtful priority? | Analytics page: accept or keep each suggestion, with the reasons |
+| Are these 20 red tests 20 problems or 3? | Analytics page, failure groups per run |
 
 ## Quick start
 
@@ -52,7 +54,7 @@ TCA_TESTRAIL_API_KEY=... uv run tca import-testrail --project my-app \
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser, element grounder and trace linker use ML; the risk model and failure clusters are planned." src="assets/architecture-light.svg" width="720">
+  <img alt="Inputs flow into import and coverage metrics, then a Playwright run (step parser, element grounder, act and check), then results and the dashboard. The step parser, element grounder, trace linker, risk model and failure clusterer use ML." src="assets/architecture-light.svg" width="720">
 </picture>
 
 Each manual step is read by a fine-tuned ELECTRA-small tagger (14 MB int8 ONNX, CPU) that
@@ -73,12 +75,29 @@ case. A case usually tests one requirement, so a second link needs much stronger
 Accepted suggestions count towards coverage right away, and a TMS link the model finds
 very unlikely is flagged for a second look.
 
+The risk model suggests a priority and severity for every test case and flags the ones that
+are empty or look wrong, such as a Low case that reads like the main flow of a Critical
+requirement. It is LightGBM over the case's wording (bge-small, compressed), its steps,
+the priority of its requirement and what the team gave the neighbouring cases; the case's
+own value is never an input. Each suggestion shows why: LightGBM's own SHAP contributions,
+added up into a few readable reasons.
+
+Failure groups sort the failing cases of a run by cause. A small logistic model says how
+likely two failures share a cause (error text and step similarity, same element, same
+error template, same case in an earlier run), and hierarchical clustering groups them. Each
+group says whether the same cause already failed in one of the five previous runs.
+
 On the demo set it catches all 5 planted bugs with no false failures and gets all 31
 verdicts right without a human. On held-out generated pages the ranker picks the right
 element 98.7% of the time, against 91.4% for embeddings alone. On test suites from app
 domains it never trained on, the trace linker finds links with 88% F1 against 80% for
 embeddings alone; on the demo's 30 real TMS links both reach 86%, and the right
-requirement is in the linker's top three for every case.
+requirement is in the linker's top three for every case. On unseen domains the risk model
+gets 59% of priorities exactly right (50% for "copy the requirement's priority") and finds
+wrong priorities with 69% precision against 24%. On the demo's 29 rated cases it is no better
+than that heuristic (52% vs 55% exact, 86% vs 83% within one level). Failure groups match the
+true causes with 97.7% B-cubed F1 on generated runs, a small step up from grouping by error
+signature (96.1%).
 
 ## Development
 
@@ -100,7 +119,8 @@ Without `TCA_REDIS_URL`, runs execute inside the API process, so Redis isn't nee
 ### Models
 
 No trained model is stored in git. Until you train them, the app uses the built-in rule
-parser and plain embedding similarity.
+parser, plain embedding similarity, a requirement/section heuristic for priorities and
+error signatures for failure groups.
 
 ```bash
 cd backend
@@ -111,6 +131,10 @@ uv run tca eval-parser      # rules vs model on the labelled step sets in eval/
 uv run tca eval-grounder    # embeddings vs ranker on synthetic pages and the demo gold set
 uv run tca train-linker     # trace linker, about 1 minute -> data/models/trace-linker
 uv run tca eval-linker      # embeddings vs linker on unseen domains and the demo's TMS links
+uv run tca train-risk       # priority / severity model, under a minute -> data/models/risk
+uv run tca eval-risk        # heuristic vs model on unseen domains and the demo's priorities
+uv run tca train-clusterer  # failure clusterer, under a minute -> data/models/failure-clusterer
+uv run tca eval-clusterer   # error signature vs embeddings vs clusterer, incl. eval/failures_demo.jsonl
 ```
 
 The ranker trains on 3,000 generated web pages rendered in Chromium (product grids, tables,
@@ -118,11 +142,18 @@ forms, icon-only nav links), none of which use the demo shop's labels. Add
 `--include-labels demo-shop` to also learn from your review answers. The trace linker
 trains on 240 generated test suites from eight app domains (banking, travel, HR and so
 on, none of them a shop), each with missing requirements, untested ones, messy section
-names, cases that cover two requirements and smoke tests that cover none.
+names, cases that cover two requirements and smoke tests that cover none. The risk model
+and the failure clusterer train on the same domains: priorities follow a hand-rated
+importance per requirement with a real team's noise (empty values, a few wrong ones), and
+failing runs carry planted causes such as broken sign-in, a component that is down, a wrong
+total or a renamed button.
 
 **Limitations:** both models learn from generated examples. Unusual phrasing still slips
 through the parser (it gets about 87% of unseen wordings exactly right), and page layouts
 unlike the generated ones can confuse the ranker; both cases go to review rather than being
 guessed. The trace linker often suggests a closely related second requirement (removing an
 item from the cart also touches "add to cart"), so its suggestions are meant to be
-reviewed, not accepted blindly.
+reviewed, not accepted blindly. Priority is partly a team's judgement: the risk model leans on
+the requirement's priority and tends to rate negative cases a level higher than the demo's
+authors did. The demo runs have only one failure per planted bug, so the failure groups are
+mostly checked on generated runs.

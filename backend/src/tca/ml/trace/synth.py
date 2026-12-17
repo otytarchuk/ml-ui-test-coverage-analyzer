@@ -62,6 +62,8 @@ class TraceProject:
     requirements: list[Requirement]
     cases: list[TestCase]
     gold: dict[str, list[str]]  # case id -> requirement keys it really tests
+    # case id -> indices into SPECS[domain] the case was written from (risk model labels)
+    origin: dict[str, list[int]] = field(default_factory=dict)
 
     def to_json(self) -> dict:
         return {
@@ -70,6 +72,7 @@ class TraceProject:
             "requirements": [r.model_dump(mode="json") for r in self.requirements],
             "cases": [c.model_dump(mode="json") for c in self.cases],
             "gold": self.gold,
+            "origin": self.origin,
         }
 
     @classmethod
@@ -80,6 +83,7 @@ class TraceProject:
             requirements=[Requirement.model_validate(r) for r in d["requirements"]],
             cases=[TestCase.model_validate(c) for c in d["cases"]],
             gold={k: list(v) for k, v in d["gold"].items()},
+            origin={k: list(v) for k, v in d.get("origin", {}).items()},
         )
 
 
@@ -133,7 +137,7 @@ def generate_project(domain: str, rng: random.Random, name: str) -> TraceProject
             Requirement(key=keys[i], title=title, description=desc, component=s.component)
         )
 
-    drafts: list[tuple[str, str, list[Step], str, list[str]]] = []
+    drafts: list[tuple[str, str, list[Step], str, list[str], list[int]]] = []
     for i, s in enumerate(specs):
         gold = [keys[i]] if i in kept else []
         if i in untested:
@@ -145,7 +149,7 @@ def generate_project(domain: str, rng: random.Random, name: str) -> TraceProject
             if rng.random() < 0.25:
                 title = rng.choice(TITLE_PREFIXES) + _lower_first(title)
             pre = rng.choice(PRECONDITIONS).format(persona=rng.choice(PERSONAS))
-            drafts.append((title, _section(rng, s, components), _steps(rng, s, c), pre, gold))
+            drafts.append((title, _section(rng, s, components), _steps(rng, s, c), pre, gold, [i]))
 
     # A few cases exercise two requirements in one flow.
     for _ in range(rng.randint(0, 2)):
@@ -156,22 +160,23 @@ def generate_project(domain: str, rng: random.Random, name: str) -> TraceProject
             st.idx = n
         gold = [keys[j] for j in (a, b) if j in kept]
         title = f"{ca.title}, then {_lower_first(cb.title)}"
-        drafts.append((title, specs[a].component, steps, "", gold))
+        drafts.append((title, specs[a].component, steps, "", gold, [a, b]))
 
     for title, actions, expected in rng.sample(STRAY_CASES, rng.randint(0, 2)):
         steps = [Step(idx=i + 1, action=a) for i, a in enumerate(actions)]
         steps[-1].expected = expected
-        drafts.append((title, rng.choice(["Smoke", "General", ""]), steps, "", []))
+        drafts.append((title, rng.choice(["Smoke", "General", ""]), steps, "", [], []))
 
     rng.shuffle(drafts)
-    cases, gold_map = [], {}
-    for n, (title, section, steps, pre, gold) in enumerate(drafts, start=1):
+    cases, gold_map, origin = [], {}, {}
+    for n, (title, section, steps, pre, gold, src) in enumerate(drafts, start=1):
         cid = f"C{n}"
         cases.append(
             TestCase(external_id=cid, title=title, section=section, preconditions=pre, steps=steps)
         )
         gold_map[cid] = gold
-    return TraceProject(name, domain, requirements, cases, gold_map)
+        origin[cid] = src
+    return TraceProject(name, domain, requirements, cases, gold_map, origin)
 
 
 def generate(n_per_domain: int, seed: int = 0) -> Iterator[TraceProject]:

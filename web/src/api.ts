@@ -293,3 +293,68 @@ export interface TestRailImport {
 
 export const importTestRail = (p: string, body: TestRailImport) =>
   send(`/api/projects/${enc(p)}/import/testrail`, "POST", body) as Promise<ImportResponse>;
+
+export interface PriorityReason {
+  label: string;
+  value: string;
+  contribution: number;
+}
+
+export interface FieldSuggestion {
+  field: "priority" | "severity";
+  current: string | null;
+  suggested: string;
+  confidence: number | null;
+  current_probability: number | null;
+  probabilities: Record<string, number>;
+  flag: "missing" | "suspicious";
+  reasons: PriorityReason[];
+  decision: "accepted" | "rejected" | null;
+  decided_value: string | null;
+}
+
+export interface CaseSuggestions {
+  case: string;
+  title: string;
+  section: string;
+  priority: string | null;
+  severity: string | null;
+  suggestions: FieldSuggestion[];
+}
+
+export interface PriorityReport {
+  model: string;
+  explained: boolean;
+  cases: number;
+  open_missing: number;
+  open_suspicious: number;
+  accepted: number;
+  rejected: number;
+  items: CaseSuggestions[];
+}
+
+export interface FailureGroup {
+  id: number;
+  label: string;
+  kind: string;
+  step: string;
+  size: number;
+  members: { case: string; title: string; status: string; step: string; summary: string; screenshot: string }[];
+  earlier_runs: number[];
+}
+
+export interface FailureGroups {
+  run_id: number;
+  clusterer: string;
+  failures: number;
+  groups: FailureGroup[];
+}
+
+export const analyticsApi = {
+  priorities: (p: string) => getJson<PriorityReport>(`/api/projects/${enc(p)}/priorities`),
+  decide: (p: string, caseId: string, field: string, status: "accepted" | "rejected", value: string) =>
+    send(`/api/projects/${enc(p)}/priorities/decisions`, "PUT", { case: caseId, field, status, value }),
+  undo: (p: string, caseId: string, field: string) =>
+    send(`/api/projects/${enc(p)}/priorities/decisions?case=${enc(caseId)}&field=${enc(field)}`, "DELETE"),
+  failureGroups: (runId: number) => getJson<FailureGroups>(`/api/runs/${runId}/failure-groups`),
+};

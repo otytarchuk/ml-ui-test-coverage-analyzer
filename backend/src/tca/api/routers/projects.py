@@ -7,6 +7,7 @@ from tca.api.deps import get_repo, require_project
 from tca.connectors import parse_requirements_csv, parse_testrail_csv
 from tca.connectors.testrail_api import TestRailClient, TestRailError, fetch_cases
 from tca.core import compute_coverage, requirement_coverage
+from tca.core.analytics import apply_decisions
 from tca.core.run_metrics import CaseOutcome, requirement_status
 from tca.core.traceability import with_accepted
 from tca.db import Repository
@@ -68,13 +69,15 @@ def list_test_cases(name: str, repo: Repo) -> list[TestCase]:
 
 
 def linked_cases(repo: Repository, project: Project) -> list[TestCase]:
-    """Test cases with TMS refs plus the links accepted in review."""
+    """Test cases with TMS refs plus the links accepted in review, and accepted priority /
+    severity changes applied."""
     accepted = {
         (d.requirement_key, d.case_external_id)
         for d in repo.trace_links(project)
         if d.status == "accepted"
     }
-    return with_accepted(repo.test_cases(project), accepted)
+    cases = apply_decisions(repo.test_cases(project), repo.priority_reviews(project))
+    return with_accepted(cases, accepted)
 
 
 @router.get("/{name}/requirements")
